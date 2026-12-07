@@ -1,0 +1,917 @@
+{
+ "data": {
+  "monitors": [
+   {
+    "locationStop": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       16.3490956,
+       48.2394941
+      ]
+     },
+     "properties": {
+      "name": "60200376",
+      "title": "Gatterburggasse",
+      "municipality": "Wien",
+      "municipalityId": 49000001,
+      "type": "stop",
+      "coordName": "WGS84",
+      "attributes": {
+       "rbl": 2985
+      }
+     }
+    },
+    "lines": [
+     {
+      "name": "10A",
+      "towards": "Niederhofstraße U",
+      "direction": "H",
+      "platform": "1",
+      "richtungsId": "1",
+      "barrierFree": true,
+      "realtimeSupported": true,
+      "trafficjam": false,
+      "departures": {
+       "departure": [
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:21:00.000+0100",
+          "timeReal": "2026-11-26T20:19:53.000+0100",
+          "countdown": 0
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Niederhofstraße U",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:31:00.000+0100",
+          "timeReal": "2026-11-26T20:31:00.000+0100",
+          "countdown": 10
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Niederhofstraße U",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:36:00.000+0100",
+          "timeReal": "2026-11-26T20:36:00.000+0100",
+          "countdown": 15
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Johnstraße U, Schuselkagasse",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:41:00.000+0100",
+          "timeReal": "2026-11-26T20:41:00.000+0100",
+          "countdown": 20
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Niederhofstraße U",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:51:00.000+0100",
+          "timeReal": "2026-11-26T20:51:00.000+0100",
+          "countdown": 30
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Niederhofstraße U",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:01:00.000+0100",
+          "timeReal": "2026-11-26T21:03:25.000+0100",
+          "countdown": 42
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Niederhofstraße U",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:11:00.000+0100",
+          "timeReal": "2026-11-26T21:11:00.000+0100",
+          "countdown": 50
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Niederhofstraße U",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:21:00.000+0100",
+          "timeReal": "2026-11-26T21:21:00.000+0100",
+          "countdown": 60
+         },
+         "vehicle": {
+          "name": "10A",
+          "towards": "Niederhofstraße U",
+          "direction": "H",
+          "platform": "1",
+          "richtungsId": "1",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 410
+         }
+        }
+       ]
+      },
+      "type": "ptBusCity",
+      "lineId": 410
+     }
+    ],
+    "refTrafficInfoNames": [
+     "I20261126-0105"
+    ],
+    "attributes": {}
+   },
+   {
+    "locationStop": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       16.3490956,
+       48.2394941
+      ]
+     },
+     "properties": {
+      "name": "60200376",
+      "title": "Gatterburggasse",
+      "municipality": "Wien",
+      "municipalityId": 49000001,
+      "type": "stop",
+      "coordName": "WGS84",
+      "attributes": {
+       "rbl": 2985
+      }
+     }
+    },
+    "lines": [
+     {
+      "name": "35A",
+      "towards": "Spittelau S U",
+      "direction": "R",
+      "platform": "2",
+      "richtungsId": "2",
+      "barrierFree": true,
+      "realtimeSupported": true,
+      "trafficjam": false,
+      "departures": {
+       "departure": [
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:22:00.000+0100",
+          "timeReal": "2026-11-26T20:22:40.000+0100",
+          "countdown": 1
+         },
+         "vehicle": {
+          "name": "35A",
+          "towards": "Spittelau S U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 435
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:32:00.000+0100",
+          "timeReal": "2026-11-26T20:31:56.000+0100",
+          "countdown": 11
+         },
+         "vehicle": {
+          "name": "35A",
+          "towards": "Spittelau S U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 435
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:42:00.000+0100",
+          "timeReal": "2026-11-26T20:45:42.000+0100",
+          "countdown": 24
+         },
+         "vehicle": {
+          "name": "35A",
+          "towards": "Spittelau S U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 435
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:52:00.000+0100",
+          "timeReal": "2026-11-26T20:54:10.000+0100",
+          "countdown": 33
+         },
+         "vehicle": {
+          "name": "35A",
+          "towards": "Spittelau S U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 435
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:02:00.000+0100",
+          "timeReal": "2026-11-26T21:02:00.000+0100",
+          "countdown": 41
+         },
+         "vehicle": {
+          "name": "35A",
+          "towards": "Spittelau S U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 435
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:12:00.000+0100",
+          "timeReal": "2026-11-26T21:12:40.000+0100",
+          "countdown": 51
+         },
+         "vehicle": {
+          "name": "35A",
+          "towards": "Spittelau S U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 435
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:22:00.000+0100",
+          "timeReal": "2026-11-26T21:22:00.000+0100",
+          "countdown": 61
+         },
+         "vehicle": {
+          "name": "35A",
+          "towards": "Spittelau S U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptBusCity",
+          "attributes": {},
+          "linienId": 435
+         }
+        }
+       ]
+      },
+      "type": "ptBusCity",
+      "lineId": 435
+     }
+    ],
+    "refTrafficInfoNames": [
+     "I20261126-0010"
+    ],
+    "attributes": {}
+   },
+   {
+    "locationStop": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       16.3546472,
+       48.2390932
+      ]
+     },
+     "properties": {
+      "name": "60200135",
+      "title": "Döblinger Hauptstraße, Gatterburggasse",
+      "municipality": "Wien",
+      "municipalityId": 49000001,
+      "type": "stop",
+      "coordName": "WGS84",
+      "attributes": {
+       "rbl": 205
+      }
+     }
+    },
+    "lines": [
+     {
+      "name": "37",
+      "towards": "Schottentor U",
+      "direction": "R",
+      "platform": "2",
+      "richtungsId": "2",
+      "barrierFree": true,
+      "realtimeSupported": true,
+      "trafficjam": false,
+      "departures": {
+       "departure": [
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:20:30.000+0100",
+          "timeReal": "2026-11-26T20:21:44.000+0100",
+          "countdown": 0
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:30:30.000+0100",
+          "timeReal": "2026-11-26T20:30:30.000+0100",
+          "countdown": 9
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:40:30.000+0100",
+          "timeReal": "2026-11-26T20:40:30.000+0100",
+          "countdown": 19
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:50:30.000+0100",
+          "timeReal": "2026-11-26T20:50:30.000+0100",
+          "countdown": 29
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:00:30.000+0100",
+          "timeReal": "2026-11-26T21:00:30.000+0100",
+          "countdown": 39
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:10:30.000+0100",
+          "timeReal": "2026-11-26T21:10:30.000+0100",
+          "countdown": 49
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:20:30.000+0100",
+          "timeReal": "2026-11-26T21:20:30.000+0100",
+          "countdown": 59
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:30:30.000+0100",
+          "countdown": 69
+         },
+         "vehicle": {
+          "name": "37",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": false,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 137
+         }
+        }
+       ]
+      },
+      "type": "ptTram",
+      "lineId": 137
+     }
+    ],
+    "attributes": {}
+   },
+   {
+    "locationStop": {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       16.3490956,
+       48.2394941
+      ]
+     },
+     "properties": {
+      "name": "60200376",
+      "title": "Gatterburggasse",
+      "municipality": "Wien",
+      "municipalityId": 49000001,
+      "type": "stop",
+      "coordName": "WGS84",
+      "attributes": {
+       "rbl": 2985
+      }
+     }
+    },
+    "lines": [
+     {
+      "name": "38",
+      "towards": "Schottentor U",
+      "direction": "R",
+      "platform": "2",
+      "richtungsId": "2",
+      "barrierFree": true,
+      "realtimeSupported": true,
+      "trafficjam": false,
+      "departures": {
+       "departure": [
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:25:30.000+0100",
+          "timeReal": "2026-11-26T20:25:20.000+0100",
+          "countdown": 4
+         },
+         "vehicle": {
+          "name": "38",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 138
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:35:30.000+0100",
+          "timeReal": "2026-11-26T20:35:30.000+0100",
+          "countdown": 14
+         },
+         "vehicle": {
+          "name": "38",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 138
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:45:30.000+0100",
+          "timeReal": "2026-11-26T20:45:30.000+0100",
+          "countdown": 24
+         },
+         "vehicle": {
+          "name": "38",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 138
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T20:55:30.000+0100",
+          "timeReal": "2026-11-26T20:55:30.000+0100",
+          "countdown": 34
+         },
+         "vehicle": {
+          "name": "38",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 138
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:05:30.000+0100",
+          "timeReal": "2026-11-26T21:05:30.000+0100",
+          "countdown": 44
+         },
+         "vehicle": {
+          "name": "38",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 138
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:15:30.000+0100",
+          "timeReal": "2026-11-26T21:15:30.000+0100",
+          "countdown": 54
+         },
+         "vehicle": {
+          "name": "38",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": true,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 138
+         }
+        },
+        {
+         "departureTime": {
+          "timePlanned": "2026-11-26T21:25:30.000+0100",
+          "timeReal": "2026-11-26T21:25:30.000+0100",
+          "countdown": 64
+         },
+         "vehicle": {
+          "name": "38",
+          "towards": "Schottentor U",
+          "direction": "R",
+          "platform": "2",
+          "richtungsId": "2",
+          "barrierFree": true,
+          "cooling": false,
+          "realtimeSupported": true,
+          "trafficjam": false,
+          "type": "ptTram",
+          "attributes": {},
+          "linienId": 138
+         }
+        }
+       ]
+      },
+      "type": "ptTram",
+      "lineId": 138
+     }
+    ],
+    "attributes": {}
+   }
+  ],
+  "trafficInfos": [
+   {
+    "refTrafficInfoCategoryId": 2,
+    "alertCauseId": 71,
+    "alertCause": "vehicle on the line",
+    "reasonId": 25,
+    "reasonName": "Falschparker",
+    "name": "I20261126-0105",
+    "parentName": "I20261126-0105",
+    "priority": "1",
+    "owner": "WL",
+    "title": "10A: Falschparker",
+    "description": "Die Linie 10A wird in Richtung Niederhofstraße U zwischen Silbergasse und Dänenstraße über Krottenbachstraße und Cottagegasse umgeleitet. Voraussichtliche Dauer: 20:30 Uhr. Grund: Falschparker im Bereich Chimanistraße.",
+    "descriptionHTML": "<p>Die Linie 10A wird in Richtung Niederhofstraße U zwischen Silbergasse und Dänenstraße über Krottenbachstraße und Cottagegasse umgeleitet.</p><p>Voraussichtliche Dauer: 20:30 Uhr.</p><p>Grund: Falschparker im Bereich Chimanistraße.</p>",
+    "time": {
+     "start": "2026-11-26T20:57:00.000+0100",
+     "created": "2026-11-26T20:57:00.000+0100",
+     "lastUpdate": "2026-11-26T21:03:00.000+0100"
+    },
+    "location": "Chimanistraße",
+    "status": "active",
+    "attributes": {
+     "relatedLineTypes": {
+      "10A": "ptBusCity"
+     }
+    },
+    "relatedLines": [
+     "10A"
+    ],
+    "relatedLinesDetails": [
+     {
+      "lineId": 410,
+      "lineName": "10A",
+      "vehicleType": "ptBusCity"
+     }
+    ]
+   },
+   {
+    "refTrafficInfoCategoryId": 2,
+    "alertCauseId": 85,
+    "alertCause": "poor weather",
+    "reasonId": 40,
+    "reasonName": "Aktuelle Wetterlage",
+    "name": "I20261126-0010",
+    "parentName": "I20261126-0010",
+    "priority": "1",
+    "owner": "WL",
+    "title": "35A: Aktuelle Wetterlage",
+    "description": "Linie 35A: Betrieb nur zwischen Spittelau S U und Neustift, Agnesgasse. Zwischen Neustift, Agnesgasse und Salmannsdorf wurde ein Shuttlebus eingerichtet. Voraussichtliche Dauer: Nicht absehbar. Grund: Aktuelle Wetterlage im Bereich Rathstraße.",
+    "descriptionHTML": "<p>Linie 35A:<br>Betrieb nur zwischen Spittelau S U und Neustift, Agnesgasse.</p><p>Zwischen Neustift, Agnesgasse und Salmannsdorf wurde ein Shuttlebus eingerichtet.</p><p>Voraussichtliche Dauer: Nicht absehbar.</p><p>Grund: Aktuelle Wetterlage im Bereich Rathstraße.</p>",
+    "time": {
+     "start": "2026-11-26T07:28:00.000+0100",
+     "created": "2026-11-26T07:29:00.000+0100",
+     "lastUpdate": "2026-11-26T09:46:00.000+0100"
+    },
+    "location": "Rathstraße",
+    "status": "active",
+    "attributes": {
+     "relatedLineTypes": {
+      "35A": "ptBusCity"
+     }
+    },
+    "relatedLines": [
+     "35A"
+    ],
+    "relatedLinesDetails": [
+     {
+      "lineId": 435,
+      "lineName": "35A",
+      "vehicleType": "ptBusCity"
+     }
+    ]
+   },
+   {
+    "refTrafficInfoCategoryId": 1,
+    "name": "I-SAMPLE-38",
+    "priority": "1",
+    "owner": "WL",
+    "title": "38: Schadhaftes Fahrzeug",
+    "reasonName": "Schadhaftes Fahrzeug",
+    "description": "Linie 38: Nach einer Fahrtbehinderung kommt es in Richtung Schottentor U zu unterschiedlichen Intervallen.",
+    "status": "active",
+    "relatedLines": [
+     "38"
+    ]
+   }
+  ],
+  "trafficInfoCategories": [
+   {
+    "id": 2,
+    "refTrafficInfoCategoryGroupId": 1,
+    "name": "stoerunglang",
+    "trafficInfoNameList": "I20261126-0105, I20261126-0010",
+    "title": "Störung Lang"
+   }
+  ],
+  "trafficInfoCategoryGroups": [
+   {
+    "id": 1,
+    "name": "betriebsinformationechtzeit",
+    "title": "Betriebsinformation (Echtzeit)"
+   }
+  ]
+ },
+ "message": {
+  "value": "OK",
+  "messageCode": 1,
+  "serverTime": "2026-11-26T20:20:45.000+0100"
+ }
+}
