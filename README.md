@@ -6,9 +6,9 @@
 
 **Eigenständige Echtzeit-Abfahrtsmonitor-Firmware für die Wiener Linien auf dem Seeed Studio reTerminal Sticky**
 
-*Kein TRMNL-Server · Kein Home Assistant · Kein Cloud-Abo — flashen, WLAN & Haltestellen direkt am Touchscreen wählen, fertig.*
+*Kein Server · Kein Home Assistant · Kein Abo — einfach flashen, WLAN & Haltestellen direkt am Touchscreen wählen, fertig.*
 
-[![ESP32-S3](https://img.shields.io/badge/Hardware-reTerminal%20Sticky%20(ESP32--S3)-111111?style=flat-square)](https://www.seeedstudio.com/sticky/docs/en/device-guide/hardware-overview/)
+[![ESP32-S3](https://img.shields.io/badge/Hardware-reTerminal%20Sticky%20(ESP32--S3)-111111?style=flat-square)](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html)
 [![PlatformIO](https://img.shields.io/badge/Build-PlatformIO%20%7C%20Arduino--ESP32%203.3-111111?style=flat-square)](platformio.ini)
 [![Wiener Linien OGD](https://img.shields.io/badge/Daten-Wiener%20Linien%20OGD%20(CC%20BY%204.0)-111111?style=flat-square)](https://www.wienerlinien.at/open-data)
 [![Language](https://img.shields.io/badge/UI-Deutsch%20%7C%20English-111111?style=flat-square)](include/core/I18n.h)
@@ -23,17 +23,40 @@
 
 ## Überblick
 
-**Öffimonitor** verwandelt das magnetische 3,97"-E-Paper-Display **Seeed Studio reTerminal Sticky** (800 × 480 px, kapazitiver Touchscreen) in ein eigenständiges Produkt für Wohnungseingang, Schreibtisch oder Kühlschrank:
+**Öffimonitor** verwandelt das magnetische 3,97"-E-Paper-Display **[Seeed Studio reTerminal Sticky](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html)** (106 × 65,5 × 7,3 mm, 800 × 480 px, kapazitiver Touchscreen) in einen eigenständigen Wiener-Linien-Abfahrtsmonitor für Wohnungseingang, Schreibtisch oder Kühlschrank:
 
-- **100 % Standalone:** Direkte TLS-verifizierte HTTPS-Abfrage der offenen Echtzeit-API der Wiener Linien — komplett ohne eigenen Server.
-- **Geführtes 4-Schritt-Onboarding direkt am Gerät:** Sprache wählen (`DE` / `EN`) → WLAN scannen & Passwort eintippen → Haltestellen suchen & Linien/Richtungen anhaken → loslegen.
-- **Ganz Wien offline im Flash + OTA-Update:** Alle **1.726 Haltestellen** und **6.231 Steige (RBLs)** liegen kompakt in LittleFS (`/stations.tsv`) für sofortige Live-Suche (< 0,3 ms im PSRAM) und lassen sich im Einstellungsmenü jederzeit über WLAN aus den offiziellen OGD-Daten aktualisieren (inkl. automatischem RBL-Abgleich).
-- **Vollwertige Onscreen-Tastatur:** QWERTZ (`DE`) & QWERTY (`EN`) inkl. Umlauten (`ä ö ü ß`), Zahlen und allen ASCII-Sonderzeichen für bis zu 64-Zeichen-WLAN-Passwörter/PSKs.
-- **Maximale Reaktionsgeschwindigkeit (Dual-Core):** Dedizierter E-Paper-Worker auf **Core 0** mit gepacktem 1-Bit-Framebuffer-Blit (~4 ms) & Dirty-Rect-Coalescing, während **Core 1** direktes GT911-Touch-Register-Polling mit **250 Hz** fährt — kein Verschlucken schneller Eingaben.
+- **100 % eigenständig (Standalone):** Direkte TLS-verifizierte HTTPS-Abfrage der offenen Echtzeit-API der Wiener Linien — kein TRMNL-Server, keine Cloud.
+- **Geführte 4-Schritt-Ersteinrichtung direkt am Gerät:** Sprache wählen (`DE` / `EN`) → WLAN scannen & Passwort eintippen → Haltestellen suchen & Linien/Richtungen anhaken → starten.
+- **Ganz Wien offline im Flash + OTA-Update:** Alle **1.726 Haltestellen** und **6.231 Steige (RBLs)** sind direkt am Gerät gespeichert (< 0,3 ms Live-Suche im PSRAM) und lassen sich im Einstellungsmenü jederzeit über WLAN aus den offiziellen OGD-Daten aktualisieren.
+- **Vollwertige Onscreen-Tastatur:** QWERTZ (`DE`) & QWERTY (`EN`) inkl. Umlauten (`ä ö ü ß`), Zahlen & allen ASCII-Sonderzeichen für bis zu 64-Zeichen-WLAN-Passwörter.
+- **Dual-Core-Performance:** Eigener E-Paper-Worker auf **Core 0** (~4 ms gepackter 1-Bit-Blit & Dirty-Rect-Coalescing) + direktes 250-Hz-GT911-Touch-Polling auf **Core 1** — flüssiges Tippen ohne verschluckte Buchstaben.
 - **Normal- & Low-Power-Modus:**
   - **Normal-Modus** (ideal am USB-Kabel): Großer Minuten-Countdown + Uhrzeit darunter, konfigurierbarer Takt (`30 s` / `1 min` / `2 min` / `5 min`).
   - **Low-Power-Modus** (ideal im Akkubetrieb): **30-Minuten-Takt** mit ESP32-S3 **Deep Sleep** zwischen den Updates und großer Darstellung der konkreten **Abfahrtsuhrzeiten** (`20:21 20:30 20:40 20:50`).
-- **Störungen, Kurzführungen & Hoch-/Querformat:** Zeigt aktive Störungen als umrahmte Boxen (Antippen öffnet eine mehrseitige Vollbild-Detailansicht), markiert Kurzführungen (z. B. `→ Johnstraße`) direkt an der betroffenen Abfahrt und unterstützt sowohl **Querformat (`800×480`)** als auch **Hochformat (`480×800`)** inkl. automatischer Touch-Rotation.
+- **Störungen, Kurzführungen & Hoch-/Querformat:** Aktive Störungen als umrahmte Boxen (Antippen öffnet Vollbild-Details), Kurzführungen direkt an der Abfahrt (`→ Johnstraße`), sowie **Querformat (`800×480`)** und **Hochformat (`480×800`)** jederzeit umschaltbar.
+
+---
+
+## In 2 Minuten installieren (Mac & Windows — ohne Vorkenntnisse)
+
+Du brauchst kein PlatformIO, keine Arduino IDE und kein Kompilieren — die fertige Firmware inkl. Wiener-Linien-Stationsdatenbank liegt bereits im Ordner [`firmware/`](firmware/).
+
+### 1. Projekt herunterladen
+Klicke oben rechts auf **„Code“ → „Download ZIP“** und entpacke den Ordner `offimonitor-main`.
+
+### 2. reTerminal Sticky per USB-C anschließen
+Verbinde deinen reTerminal Sticky mit einem **USB-C-Datenkabel** (reine Ladekabel funktionieren nicht) direkt mit deinem Mac oder PC.
+
+### 3. Installer starten
+- **macOS:** Doppelklick auf **[`flash-mac.command`](flash-mac.command)**
+  *(Falls macOS beim ersten Mal eine Sicherheitsmeldung zeigt: Rechtsklick → „Öffnen“ → „Öffnen“.)*
+- **Windows:** Doppelklick auf **[`flash-windows.bat`](flash-windows.bat)**
+  *(Falls Python 3 noch nicht installiert ist, zeigt das Fenster direkt den Link zum kostenlosen Microsoft-Store-Download.)*
+- **Linux:** `./flash-mac.command` bzw. `python3 scripts/flash.py`
+
+Das Skript richtet einmalig automatisch `esptool` ein, erkennt deinen reTerminal Sticky von selbst und flasht Firmware + Stationsdatenbank in ca. 25 Sekunden. Danach startet das Gerät direkt in die Einrichtung am Touchscreen — Kabel abstecken und loslegen!
+
+*(Tipp: Möchtest du ein bereits eingerichtetes Gerät komplett zurücksetzen, starte das Skript mit `--erase-nvs` oder nutze im Gerät **Einstellungen → Werkseinstellungen**.)*
 
 ---
 
@@ -116,9 +139,7 @@ Zusätzlich öffnen im Hauptscreen ein Tipp auf das **Zahnrad** unten rechts die
 
 ---
 
-## Bauen, Testen & Flashen
-
-Voraussetzung: [PlatformIO CLI](https://platformio.org/) (z. B. via `uv tool install --python 3.12 platformio`) und ein USB-C-Datenkabel am reTerminal Sticky.
+## Selbst bauen & entwickeln (PlatformIO)
 
 ```bash
 # 1. Optional: aktuelle Wiener-Linien-Stationsdatenbank neu aus OGD erzeugen
@@ -127,10 +148,10 @@ python3 scripts/build_stations.py
 # 2. Native Host-Unit-Tests ausführen (Catalog, OTA-Builder, Parser, DST, Keyboard)
 pio test -e native
 
-# 3. Firmware bauen und auf den reTerminal Sticky flashen
+# 3. Firmware bauen und flashen
 pio run -e sticky -t upload
 
-# 4. LittleFS-Stationsdatenbank (/stations.tsv) bauen und flashen (beim Erst-Flashen wichtig!)
+# 4. LittleFS-Stationsdatenbank (/stations.tsv) bauen und flashen
 pio run -e sticky -t uploadfs
 ```
 
@@ -139,11 +160,12 @@ pio run -e sticky -t uploadfs
 > echo 'SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", MODE="0666"' | sudo tee /etc/udev/rules.d/99-reterminal-sticky.rules && sudo udevadm control --reload-rules && sudo udevadm trigger
 > ```
 
-> **Fehlende LittleFS-Partition?** Falls einmal nur die Firmware ohne `uploadfs` geflasht wurde, erkennt das Onboarding das fehlende Verzeichnis automatisch und bietet nach der WLAN-Verbindung direkt den OTA-Download der Stationsliste an.
-
 ### Projektstruktur
 
 ```text
+├── flash-mac.command       # Doppelklickbarer Ein-Klick-Flasher für macOS
+├── flash-windows.bat       # Doppelklickbarer Ein-Klick-Flasher für Windows
+├── firmware/               # Fertig kompilierte Binaries (Bootloader, App & LittleFS)
 ├── platformio.ini          # ESP32-S3 (pioarduino 3.3.13) & native Unity Test-Env
 ├── partitions.csv          # 32 MB Flash: NVS, OTA app0/app1 (je 4 MB), LittleFS (4 MB)
 ├── data/stations.tsv       # Kompaktes Wiener-Linien-Haltestellenverzeichnis (1.726 Stops)
@@ -153,10 +175,23 @@ pio run -e sticky -t uploadfs
 │   ├── hw/                 # Dual-Core EPD Worker, direkter GT911 Touch, BQ27220, PCF8563, SHT40, Deep Sleep
 │   └── app/                # AppController, ConfigStore (NVS), NetworkClient (TLS + SNTP + OTA)
 ├── scripts/
+│   ├── flash.py            # Cross-Platform Flasher (macOS, Windows, Linux)
 │   ├── build_stations.py   # Generiert data/stations.tsv aus Wiener Linien OGD CSVs
 │   ├── generate_fonts.py   # Rastert Noto Sans + DejaVu Symbol-Fallback als PROGMEM UTF-8 Fonts
 │   └── render_screenshots.cpp # Erzeugt pixelgenaue E-Ink-Screenshots direkt aus dem UI-Code
 └── test/                   # Native Unity-Testsuite inkl. versionierter OGD/API-Fixtures
+```
+
+---
+
+## Mit deinem KI-Agenten flashen (Claude Code, Cursor, Codex & Co.)
+
+Du hast einen Coding-Agenten am Rechner und ein per USB-C angeschlossenes **reTerminal Sticky**? Kopiere einfach diesen Prompt:
+
+```text
+Klone das Repository https://github.com/jakroniker/offimonitor in ein temporäres Verzeichnis und flashe die aktuelle Öffimonitor-Firmware (inklusive LittleFS-Stationsdatenbank aus firmware/) auf mein per USB-C angeschlossenes Seeed Studio reTerminal Sticky.
+
+Nutze dafür das mitgelieferte Skript scripts/flash.py (richte falls nötig eine lokale Python-venv mit esptool und pyserial ein und übergib --yes). Prüfe vorher den seriellen Port (CH343 / VID 1A86:PID 55D3) und verifiziere nach dem Flashen kurz über die serielle Konsole (115200 Baud), dass Display, GT911-Touch und die Wiener-Linien-Stationsdatenbank sauber gestartet sind.
 ```
 
 ---
