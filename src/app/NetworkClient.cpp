@@ -313,9 +313,10 @@ std::string NetworkClient::resolveRedirectUrl(const std::string& baseUrl, const 
 }
 
 bool NetworkClient::downloadToPsram(const char* url, size_t maxBytes, char*& outBuf, size_t& outLen,
-                                    uint32_t timeoutMs) {
+                                    uint32_t timeoutMs, int64_t* outServerEpoch) {
   outBuf = nullptr;
   outLen = 0;
+  if (outServerEpoch) *outServerEpoch = 0;
   if (!url) return false;
 
   std::string currentUrl(url);
@@ -338,12 +339,24 @@ bool NetworkClient::downloadToPsram(const char* url, size_t maxBytes, char*& out
       return false;
     }
     http.addHeader("Accept", "application/json, text/csv, */*");
-    http.addHeader("User-Agent", "Offimonitor/1.0");
+    http.addHeader("User-Agent", "Offimonitor/1.1");
+    if (outServerEpoch) {
+      static const char* DATE_HDRS[] = {"Date"};
+      http.collectHeaders(DATE_HDRS, 1);
+    }
 
     int code = http.GET();
     if (!verifyPeerCertValidityWindow(client)) {
       http.end();
       return false;
+    }
+
+    if (outServerEpoch && http.hasHeader("Date")) {
+      String dateHdr = http.header("Date");
+      int64_t srvEp = 0;
+      if (core::OebbParser::parseHttpDate(dateHdr.c_str(), srvEp) && srvEp >= 1735689600LL) {
+        *outServerEpoch = srvEp;
+      }
     }
 
     if (code == HTTP_CODE_MOVED_PERMANENTLY || code == HTTP_CODE_FOUND ||
@@ -425,6 +438,7 @@ core::DepartureModel NetworkClient::fetchDepartures(const core::AppConfig& cfg, 
   // 1. Fetch Wiener Linien (single batched HTTPS GET)
   core::DepartureModel wlModel;
   bool wlOk = false;
+  int64_t refEpoch = nowEpoch;
   if (hasWl) {
     std::string url = core::WienerLinienParser::buildMonitorUrl(cfg);
     if (!url.empty()) {
@@ -432,10 +446,14 @@ core::DepartureModel NetworkClient::fetchDepartures(const core::AppConfig& cfg, 
                         static_cast<unsigned>(ESP.getFreeHeap() / 1024));
       char* json = nullptr;
       size_t len = 0;
-      if (downloadToPsram(url.c_str(), MAX_MONITOR_JSON_BYTES, json, len, 5000)) {
+      int64_t wlServerEpoch = 0;
+      if (downloadToPsram(url.c_str(), MAX_MONITOR_JSON_BYTES, json, len, 5000, &wlServerEpoch)) {
         hw::Hardware::log("[API] WL received %u bytes", static_cast<unsigned>(len));
-        wlModel = core::WienerLinienParser::parseResponse(json, len, cfg, nowEpoch,
-                                                          (nowEpoch > 0) ? nowHHMM : nullptr);
+        if (wlServerEpoch >= 1735689600LL) {
+          refEpoch = wlServerEpoch;
+        }
+        wlModel = core::WienerLinienParser::parseResponse(json, len, cfg, refEpoch,
+                                                          (refEpoch > 0) ? nowHHMM : nullptr);
         core::psramFree(json);
         wlOk = wlModel.ok;
       } else {
@@ -444,7 +462,7 @@ core::DepartureModel NetworkClient::fetchDepartures(const core::AppConfig& cfg, 
     }
   }
 
-  // 2. Fetch ÖBB Scotty boards (deduplicated by exact URL)
+  // 2. Fetch ÖBB Scotty boards (deduplicated by exact URL, bounded by overall 12s time budget)
   struct OebbFetchResult {
     bool ok = false;
     bool anyPlanned = false;
@@ -458,11 +476,14 @@ core::DepartureModel NetworkClient::fetchDepartures(const core::AppConfig& cfg, 
       std::string url;
       char* buf = nullptr;
       size_t len = 0;
+      int64_t serverEpoch = 0;
       bool ok = false;
     };
     std::vector<CachedBody> cache;
     cache.reserve(nLines);
 
+    constexpr uint32_t OEBB_TOTAL_BUDGET_MS = 12000;
+    const uint32_t oebbStartMs = millis();
     const int maxJ = cfg.lowPowerMode ? 24 : 20;
     for (uint8_t i = 0; i < nLines; ++i) {
       const auto& sel = cfg.lines[i];
@@ -481,18 +502,35 @@ core::DepartureModel NetworkClient::fetchDepartures(const core::AppConfig& cfg, 
       if (!entry) {
         CachedBody cb;
         cb.url = url;
-        hw::Hardware::log("[API] GET %s", url.c_str());
-        cb.ok = downloadToPsram(url.c_str(), MAX_OEBB_JSON_BYTES, cb.buf, cb.len, 7000);
-        if (cb.ok) {
-          hw::Hardware::log("[API] ÖBB received %u bytes", static_cast<unsigned>(cb.len));
+        uint32_t elapsed = millis() - oebbStartMs;
+        if (elapsed < OEBB_TOTAL_BUDGET_MS) {
+          uint32_t remMs = OEBB_TOTAL_BUDGET_MS - elapsed;
+          uint32_t reqTimeout = std::min<uint32_t>(7000, std::max<uint32_t>(2500, remMs));
+          hw::Hardware::log("[API] GET %s", url.c_str());
+          cb.ok = downloadToPsram(url.c_str(), MAX_OEBB_JSON_BYTES, cb.buf, cb.len,
+                                  reqTimeout, &cb.serverEpoch);
+          if (cb.ok) {
+            hw::Hardware::log("[API] ÖBB received %u bytes", static_cast<unsigned>(cb.len));
+          }
+        } else {
+          hw::Hardware::log("[API] ÖBB time budget exceeded, skipping %s", url.c_str());
         }
         cache.push_back(std::move(cb));
         entry = &cache.back();
       }
 
       if (entry->ok && entry->buf) {
+        // Prefer server-authoritative clock (WL or ÖBB HTTP Date) so RTC drift or cold boot
+        // without NTP cannot skew countdowns or break walkMinutes filtering.
+        int64_t oebbRef = (refEpoch >= 1735689600LL) ? refEpoch : 0;
+        if (entry->serverEpoch >= 1735689600LL) {
+          oebbRef = entry->serverEpoch;
+          if (refEpoch < 1735689600LL) {
+            refEpoch = entry->serverEpoch;
+          }
+        }
         bool planned = false;
-        if (core::OebbParser::parseBoard(entry->buf, entry->len, sel, cfg, nowEpoch,
+        if (core::OebbParser::parseBoard(entry->buf, entry->len, sel, cfg, oebbRef,
                                          oebbResults[i].row, planned)) {
           oebbResults[i].ok = true;
           oebbResults[i].anyPlanned = planned;
@@ -514,6 +552,10 @@ core::DepartureModel NetworkClient::fetchDepartures(const core::AppConfig& cfg, 
 
   if (wlOk && !wlModel.updatedStr.empty() && wlModel.updatedStr != "--:--") {
     model.updatedStr = wlModel.updatedStr;
+  } else if (refEpoch >= 1735689600LL) {
+    char srvHHMM[8] = {0};
+    core::OebbParser::formatViennaHHMM(refEpoch, srvHHMM);
+    model.updatedStr = srvHHMM;
   }
   model.alerts = std::move(wlModel.alerts);
   model.anyPlanned = wlModel.anyPlanned;
@@ -619,14 +661,20 @@ bool NetworkClient::updateStationDatabase(hw::Hardware& hw, core::StationCatalog
   size_t tsvLen = tsvSink.size();
 
   // Validate parsed candidate catalog directly from PSRAM BEFORE touching LittleFS!
-  core::StationCatalog candidate;
-  if (!candidate.loadFromBuffer(tsvData, tsvLen) ||
-      candidate.stopCount() < static_cast<uint16_t>(minStops) ||
-      candidate.entryCount() < static_cast<uint32_t>(minEntries)) {
-    core::psramFree(tsvData);
-    hw::Hardware::log("[DB] Candidate catalog validation failed — flash untouched");
-    return false;
-  }
+  uint16_t expectedWlStops = 0;
+  uint32_t expectedWlEntries = 0;
+  {
+    core::StationCatalog candidate;
+    if (!candidate.loadFromBuffer(tsvData, tsvLen) ||
+        candidate.stopCount() < static_cast<uint16_t>(minStops) ||
+        candidate.entryCount() < static_cast<uint32_t>(minEntries)) {
+      core::psramFree(tsvData);
+      hw::Hardware::log("[DB] Candidate catalog validation failed — flash untouched");
+      return false;
+    }
+    expectedWlStops = candidate.stopCount();
+    expectedWlEntries = candidate.entryCount();
+  }  // Free candidate PSRAM before flash write & readback
 
   // Only NOW ensure LittleFS is writable and perform atomic write + rename
   if (!hw.ensureLittleFsWritable()) {
@@ -652,14 +700,16 @@ bool NetworkClient::updateStationDatabase(hw::Hardware& hw, core::StationCatalog
   }
 
   // Verify on-flash file integrity before atomic rename
-  core::StationCatalog flashCheck;
-  if (!flashCheck.loadFromFile("/stations.tmp") ||
-      flashCheck.stopCount() != candidate.stopCount() ||
-      flashCheck.entryCount() != candidate.entryCount()) {
-    LittleFS.remove("/stations.tmp");
-    hw::Hardware::log("[DB] Flash readback check failed — keeping old /stations.tsv");
-    return false;
-  }
+  {
+    core::StationCatalog flashCheck;
+    if (!flashCheck.loadFromFile("/stations.tmp") ||
+        flashCheck.stopCount() != expectedWlStops ||
+        flashCheck.entryCount() != expectedWlEntries) {
+      LittleFS.remove("/stations.tmp");
+      hw::Hardware::log("[DB] Flash readback check failed — keeping old /stations.tsv");
+      return false;
+    }
+  }  // Free flashCheck PSRAM before loading final merged catalog
 
   if (!LittleFS.rename("/stations.tmp", "/stations.tsv")) {
     LittleFS.remove("/stations.tmp");
@@ -671,8 +721,8 @@ bool NetworkClient::updateStationDatabase(hw::Hardware& hw, core::StationCatalog
   core::StationCatalog merged;
   if (merged.loadMergedFromFiles("/stations.tsv", "/oebb_stations.tsv")) {
     catalog.swap(merged);
-  } else {
-    catalog.swap(flashCheck);
+  } else if (merged.loadFromFile("/stations.tsv")) {
+    catalog.swap(merged);
   }
   hw::Hardware::log("[DB] OTA updated station DB: OK (%u stops, %u entries, oebb=%u, v=%s, minHeap=%u KB)",
                     catalog.stopCount(), catalog.entryCount(), catalog.oebbEntryCount(),

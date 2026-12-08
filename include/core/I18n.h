@@ -263,7 +263,7 @@ inline const char* tr(Language lang, Str id) {
       "Entwickler",
       "E-Mail",
       "Datenquelle",
-      "Wiener Linien OGD · ÖBB Scotty",
+      "Wiener Linien (CC BY 4.0) · ÖBB",
       "Hardware",
       "Version",
 
@@ -393,7 +393,7 @@ inline const char* tr(Language lang, Str id) {
       "Developer",
       "Email",
       "Data source",
-      "Wiener Linien OGD · ÖBB Scotty",
+      "Wiener Linien (CC BY 4.0) · ÖBB",
       "Hardware",
       "Version",
 

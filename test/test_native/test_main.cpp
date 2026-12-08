@@ -343,15 +343,28 @@ void test_oebb_catalog_merge_and_search() {
   std::string zeroEva = "# version=2026-12-08 stops=1 entries=1\nLiesing\tS\tMeidling\t0\t1191201\t0000110000000\tS\n";
   TEST_ASSERT_FALSE(bad.loadMergedFromBuffers(nullptr, 0, zeroEva.data(), zeroEva.size()));
 
-  // ÖBB reconciliation keeps dirEva distinct
+  // ÖBB reconciliation keeps dirEva distinct and flags orphaned old WL S-Bahn selections
   core::AppConfig rCfg;
-  rCfg.lineCount = 2;
+  rCfg.lineCount = 3;
   rCfg.lines[0] = {1192301, "Liesing", "S", "Meidling / Wien Hbf", 'S', core::Provider::Oebb, 1191201, "0000110000000"};
   rCfg.lines[1] = {1192301, "Liesing", "S", "Mödling / Wr. Neustadt", 'S', core::Provider::Oebb, 1231701, "0000110000000"};
+  rCfg.lines[2] = {9504, "Breitensee", "S45", "Handelskai", 'S', core::Provider::WienerLinien, 0, ""};
   int migrated = 0, missing = 0;
   catalog.reconcileSelectedLines(rCfg, migrated, missing);
   TEST_ASSERT_EQUAL_INT(0, migrated);
-  TEST_ASSERT_EQUAL_INT(0, missing);
+  TEST_ASSERT_EQUAL_INT(1, missing);
+
+  // Graceful fallback: corrupt ÖBB file next to valid WL file must still load WL catalog at boot
+  const char* badOebbPath = "/tmp/offimonitor_corrupt_oebb.tsv";
+  {
+    std::ofstream bf(badOebbPath, std::ios::binary);
+    bf << "# version=2026-12-08 stops=99 entries=99\nCORRUPT\tLINE\n";
+  }
+  core::StationCatalog fallbackCat;
+  TEST_ASSERT_TRUE(fallbackCat.loadMergedFromFiles("data/stations.tsv", badOebbPath));
+  TEST_ASSERT_GREATER_THAN(1500, fallbackCat.wlStopCount());
+  TEST_ASSERT_EQUAL_UINT16(0, fallbackCat.oebbStopCount());
+  std::remove(badOebbPath);
 }
 
 void test_oebb_parser_departures_delays_cancel_and_dst() {
@@ -364,6 +377,28 @@ void test_oebb_parser_departures_delays_cancel_and_dst() {
   TEST_ASSERT_EQUAL_STRING("CAT", core::OebbParser::normalizeTrainLine("Bus CAT").c_str());
   TEST_ASSERT_EQUAL_STRING("Wr. Neustadt Hbf", core::OebbParser::cleanDestination("Wr.Neustadt Hbf").c_str());
   TEST_ASSERT_EQUAL_STRING("Mödling", core::OebbParser::cleanDestination("M&#246;dling Bahnhof").c_str());
+  TEST_ASSERT_EQUAL_STRING("Wien Raxstraße", core::OebbParser::cleanDestination("<b>Wien Raxstra&#223;e</b>").c_str());
+
+  // HTTP Date header parsing & Vienna HH:MM formatting (CET & CEST)
+  int64_t httpEp = 0;
+  char vHHMM[8] = {0};
+  TEST_ASSERT_TRUE(core::OebbParser::parseHttpDate("Tue, 08 Dec 2026 14:24:10 GMT", httpEp));
+  core::OebbParser::formatViennaHHMM(httpEp, vHHMM);
+  TEST_ASSERT_EQUAL_STRING("15:24", vHHMM);
+  TEST_ASSERT_TRUE(core::OebbParser::parseHttpDate("Wed, 15 Jul 2026 10:05:00 GMT", httpEp));
+  core::OebbParser::formatViennaHHMM(httpEp, vHHMM);
+  TEST_ASSERT_EQUAL_STRING("12:05", vHHMM);
+
+  // Doubled autumn DST fallback hour (2026-10-25 02:15 CEST vs CET disambiguation)
+  int64_t refCest = 0, refCet = 0, epFall1 = 0, epFall2 = 0;
+  char tmpDst[8] = {0};
+  TEST_ASSERT_TRUE(core::WienerLinienParser::parseIsoTime("2026-10-25T02:10:00+0200", refCest, tmpDst));
+  TEST_ASSERT_TRUE(core::WienerLinienParser::parseIsoTime("2026-10-25T02:10:00+0100", refCet, tmpDst));
+  TEST_ASSERT_TRUE(core::OebbParser::parseViennaDateTime("25.10.2026", "02:15", refCest, epFall1, tmpDst));
+  TEST_ASSERT_TRUE(core::OebbParser::parseViennaDateTime("25.10.2026", "02:15", refCet, epFall2, tmpDst));
+  TEST_ASSERT_EQUAL_INT64(300, epFall1 - refCest);
+  TEST_ASSERT_EQUAL_INT64(300, epFall2 - refCet);
+  TEST_ASSERT_EQUAL_INT64(3600, epFall2 - epFall1);
 
   // Vienna CET (+01:00) & CEST (+02:00) parsing
   int64_t epCet = 0, epCest = 0;
@@ -408,11 +443,12 @@ void test_oebb_parser_departures_delays_cancel_and_dst() {
   TEST_ASSERT_EQUAL_STRING("Wien Hbf", rowIn.departures[0].shortTowards.c_str());
   TEST_ASSERT_EQUAL_STRING("2", rowIn.departures[0].platform.c_str());
 
-  // Second train: S2 delayed +4 min (15:30 -> 15:34 = 10 min) with platform change
+  // Second train: S2 delayed +4 min (15:30 planned -> 15:34 real = 10 min) with platform change
   TEST_ASSERT_EQUAL_STRING("S2", rowIn.departures[1].trainLine.c_str());
   TEST_ASSERT_EQUAL_INT(10, rowIn.departures[1].minutes);
   TEST_ASSERT_EQUAL_INT(4, rowIn.departures[1].delayMinutes);
   TEST_ASSERT_EQUAL_STRING("15:34", rowIn.departures[1].timeStr);
+  TEST_ASSERT_EQUAL_STRING("15:30", rowIn.departures[1].plannedTimeStr);
   TEST_ASSERT_TRUE(rowIn.departures[1].platformChanged);
 
   // Parse outbound Liesing fixture: delayed S3 (+8 min -> 15:26) + cancelled S2 (15:28) + REX1 (15:44)
@@ -440,7 +476,34 @@ void test_oebb_parser_departures_delays_cancel_and_dst() {
                                                 expectedCet, rowWalk, anyPlanned));
   TEST_ASSERT_EQUAL_UINT(2, rowWalk.departures.size());
   TEST_ASSERT_EQUAL_STRING("REX1", rowWalk.departures[0].trainLine.c_str());
+
+  // Clock unavailable fallback (nowEpochSec == 0): must NOT drop trains due to walkMinutes or emit 0 min
+  core::DepartureRow rowNoClock;
+  TEST_ASSERT_TRUE(core::OebbParser::parseBoard(inBody.data(), inBody.size(), cfg.lines[0], cfg,
+                                                0, rowNoClock, anyPlanned));
+  TEST_ASSERT_EQUAL_UINT(3, rowNoClock.departures.size());
+  TEST_ASSERT_EQUAL_INT(-1, rowNoClock.departures[0].minutes);
   cfg.walkMinutes = 0;
+
+  // Midnight rollover with omitted `dld` (planned 23:55 -> delayed 00:05 next day)
+  const char* midnightBody = R"JSON(journeysObj = {
+    "stationName":"Liesing (Wien)",
+    "stationEvaId":"1192301",
+    "rtInfo":true,
+    "journey":[
+      {"ti":"23:55","da":"08.12.2026","pr":"S 1","st":"Wien Hbf","tr":"2","trChg":false,
+       "rt":{"status":null,"dlm":"10","dlt":"00:05","dld":""}}
+    ]
+  })JSON";
+  int64_t refLate = 0;
+  TEST_ASSERT_TRUE(core::WienerLinienParser::parseIsoTime("2026-12-08T23:50:00+0100", refLate, tmp));
+  core::DepartureRow rowMid;
+  TEST_ASSERT_TRUE(core::OebbParser::parseBoard(midnightBody, std::strlen(midnightBody), cfg.lines[0], cfg,
+                                                refLate, rowMid, anyPlanned));
+  TEST_ASSERT_EQUAL_UINT(1, rowMid.departures.size());
+  TEST_ASSERT_EQUAL_INT(15, rowMid.departures[0].minutes);
+  TEST_ASSERT_EQUAL_STRING("00:05", rowMid.departures[0].timeStr);
+  TEST_ASSERT_EQUAL_STRING("23:55", rowMid.departures[0].plannedTimeStr);
 
   // Render ÖBB departures cleanly in Normal, Low-Power & Portrait modes without crashing
   core::DepartureModel model;

@@ -829,9 +829,6 @@ void Screens::renderDepartures(Canvas& c, const core::AppConfig& cfg,
           if (dep.cancelled && dep.timeStr[0]) {
             if (!sub1.empty()) sub1 += " · ";
             sub1 += dep.timeStr;
-          } else if (dep.delayMinutes > 0) {
-            if (!sub1.empty()) sub1 += " ";
-            sub1 += "+" + std::to_string(dep.delayMinutes);
           } else if (!dep.platform.empty()) {
             std::string withPlat = sub1 + (sub1.empty() ? "" : " · ") + platShort + dep.platform +
                                    (dep.platformChanged ? "!" : "");
@@ -875,6 +872,12 @@ void Screens::renderDepartures(Canvas& c, const core::AppConfig& cfg,
           const BitmapFont& fCanc = (rowH >= 135) ? font_bold_24 : font_bold_18;
           int cyOff = std::max(0, (fRowMin->lineHeight - fCanc.lineHeight) / 2);
           c.drawTextTruncated(fCanc, cx, depY + cyOff, colW - 8, cancelStr, true);
+        } else if (isOebb && dep.minutes < 0) {
+          // Clock unavailable fallback: render departure clock time instead of bogus "0 min"
+          const BitmapFont& fClock = (fRowMin == &font_bold_68) ? font_bold_48
+                                                                : ((fRowMin == &font_bold_48) ? font_bold_32 : font_bold_24);
+          int cyOff = std::max(0, (fRowMin->lineHeight - fClock.lineHeight) / 2);
+          c.drawTextTruncated(fClock, cx, depY + cyOff, colW - 8, dep.timeStr, true);
         } else {
           std::string num = std::to_string(dep.minutes);
           c.drawText(*fRowMin, cx, depY, num, true);
@@ -887,34 +890,40 @@ void Screens::renderDepartures(Canvas& c, const core::AppConfig& cfg,
 
         std::string t = std::string(dep.timeStr) + (dep.realtime ? "" : "*");
         if (isOebb) {
-          std::string sub1;
-          if (!dep.trainLine.empty()) sub1 = dep.trainLine + " · ";
-          sub1 += t;
-          if (!dep.cancelled && dep.delayMinutes > 0) {
-            sub1 += " +" + std::to_string(dep.delayMinutes);
-          }
-          if (!dep.platform.empty()) {
-            std::string withPlat = sub1 + " · " + platShort + dep.platform +
-                                   (dep.platformChanged ? "!" : "");
-            if (c.measureText(*fOebbSub1, withPlat) <= colW - 8) {
-              sub1 = withPlat;
-            }
-          }
           int sub1Y = depY + fRowMin->lineHeight + 3;
           if (oebbTwoSub) {
+            std::string sub1;
+            const bool plusLegible = (fOebbSub1 != &font_reg_14);
+            if (plusLegible && !dep.cancelled && dep.delayMinutes > 0 && dep.plannedTimeStr[0] != '\0') {
+              // Show planned time + delay ("15:30 +4") so real countdown & time never double-count delay
+              std::string plannedCand = (dep.trainLine.empty() ? "" : (dep.trainLine + " · ")) +
+                                        std::string(dep.plannedTimeStr) + " +" +
+                                        std::to_string(dep.delayMinutes);
+              if (c.measureText(*fOebbSub1, plannedCand) <= colW - 8) {
+                sub1 = plannedCand;
+              }
+            }
+            if (sub1.empty()) {
+              if (!dep.trainLine.empty()) sub1 = dep.trainLine + " · ";
+              sub1 += t;
+            }
+            if (!dep.platform.empty()) {
+              std::string withPlat = sub1 + " · " + platShort + dep.platform +
+                                     (dep.platformChanged ? "!" : "");
+              if (c.measureText(*fOebbSub1, withPlat) <= colW - 8) {
+                sub1 = withPlat;
+              }
+            }
             c.drawTextTruncated(*fOebbSub1, cx, sub1Y, colW - 8, sub1, true);
             if (!dep.shortTowards.empty()) {
               c.drawTextTruncated(*fOebbSub2, cx, sub1Y + fOebbSub1->lineHeight + 2, colW - 8,
                                   "→ " + dep.shortTowards, true);
             }
           } else {
-            // Compact 1-line metadata for tight 4-row landscape layout: "S1 15:27 → Wien Hbf"
+            // Compact 1-line metadata for tight 4-row layout: effective real time (no "+" in font_reg_14)
             std::string compact;
             if (!dep.trainLine.empty()) compact = dep.trainLine + " ";
             compact += t;
-            if (!dep.cancelled && dep.delayMinutes > 0) {
-              compact += "+" + std::to_string(dep.delayMinutes);
-            }
             if (!dep.shortTowards.empty()) compact += " → " + dep.shortTowards;
             c.drawTextTruncated(font_reg_14, cx, sub1Y, colW - 8, compact, true);
           }

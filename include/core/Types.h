@@ -71,14 +71,15 @@ struct AppConfig {
 };
 
 struct DepartureItem {
-  int minutes = 0;
-  char timeStr[8] = {0};  // "HH:MM" (effective departure time incl. delay)
+  int minutes = 0;               // < 0 when device/server clock is unavailable
+  char timeStr[8] = {0};         // "HH:MM" (effective departure time incl. delay)
+  char plannedTimeStr[8] = {0};  // "HH:MM" (scheduled time, set for ÖBB departures)
   bool realtime = false;
   int64_t epochSec = 0;
-  std::string shortTowards;  // WL short-turn OR ÖBB train destination ("Wien Hbf", "Flughafen Wien")
-  std::string trainLine;     // ÖBB per-departure train designation ("S1", "S2", "REX1", "RJX 65")
-  std::string platform;      // ÖBB track/platform ("2", "3", "7A-B")
-  int delayMinutes = 0;      // ÖBB real-time delay in minutes (>0 = delayed)
+  std::string shortTowards;      // WL short-turn OR ÖBB train destination ("Wien Hbf", "Flughafen Wien")
+  std::string trainLine;         // ÖBB per-departure train designation ("S1", "S2", "REX1", "RJX65")
+  std::string platform;          // ÖBB track/platform ("2", "3", "7A-B")
+  int delayMinutes = 0;          // ÖBB real-time delay in minutes (>0 = delayed)
   bool platformChanged = false;
   bool cancelled = false;
 };

@@ -104,8 +104,18 @@ void sanitize(core::AppConfig& cfg) {
         cfg.lines[i].provider != core::Provider::Oebb) {
       cfg.lines[i].provider = core::Provider::WienerLinien;
     }
-    if (cfg.lines[i].provider == core::Provider::Oebb && cfg.lines[i].productsMask[0] == '\0') {
-      std::strncpy(cfg.lines[i].productsMask, "0000110000000", sizeof(cfg.lines[i].productsMask) - 1);
+    if (cfg.lines[i].provider == core::Provider::Oebb) {
+      size_t mlen = std::strlen(cfg.lines[i].productsMask);
+      bool maskOk = (mlen > 0 && mlen <= 15);
+      for (size_t k = 0; maskOk && k < mlen; ++k) {
+        if (cfg.lines[i].productsMask[k] != '0' && cfg.lines[i].productsMask[k] != '1') {
+          maskOk = false;
+        }
+      }
+      if (!maskOk) {
+        std::strncpy(cfg.lines[i].productsMask, "0000110000000", sizeof(cfg.lines[i].productsMask) - 1);
+        cfg.lines[i].productsMask[sizeof(cfg.lines[i].productsMask) - 1] = '\0';
+      }
     }
   }
 }
@@ -170,8 +180,13 @@ void ConfigStore::load(core::AppConfig& cfg) {
   prefs.end();
 
   sanitize(cfg);
-  if (migrated) {
-    (void)save(cfg);
+  if (migrated && save(cfg)) {
+    Preferences cleanup;
+    if (cleanup.begin(NS, false)) {
+      cleanup.remove(KEY_V2);
+      cleanup.remove(KEY_V1);
+      cleanup.end();
+    }
   }
 }
 

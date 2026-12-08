@@ -270,8 +270,27 @@ std::string OebbParser::normalizeTrainLine(const std::string& raw) {
   return s;
 }
 
+std::string stripHtmlTags(const std::string& raw) {
+  std::string out;
+  out.reserve(raw.size());
+  bool inTag = false;
+  for (char c : raw) {
+    if (c == '<') {
+      inTag = true;
+    } else if (c == '>') {
+      if (inTag) {
+        inTag = false;
+        out.push_back(' ');
+      }
+    } else if (!inTag) {
+      out.push_back(c);
+    }
+  }
+  return out;
+}
+
 std::string OebbParser::cleanDestination(const std::string& raw) {
-  std::string s = trimAndCollapse(decodeHtmlEntities(raw));
+  std::string s = trimAndCollapse(decodeHtmlEntities(stripHtmlTags(raw)));
   if (s.empty()) return s;
 
   // Tidy Austrian standard abbreviations missing a space
@@ -351,6 +370,57 @@ bool OebbParser::parseViennaDateTime(const char* dateStr, const char* timeStr,
   return true;
 }
 
+bool OebbParser::parseHttpDate(const char* httpDate, int64_t& outEpochSec) {
+  if (!httpDate || !httpDate[0]) return false;
+  // Example: "Tue, 08 Dec 2026 14:24:10 GMT"
+  const char* comma = std::strchr(httpDate, ',');
+  const char* p = comma ? (comma + 1) : httpDate;
+  while (*p == ' ') ++p;
+
+  int day = 0, year = 0, hour = 0, min = 0, sec = 0;
+  char monStr[4] = {0};
+  if (std::sscanf(p, "%2d %3s %4d %2d:%2d:%2d", &day, monStr, &year, &hour, &min, &sec) != 6) {
+    return false;
+  }
+  static const char* const MONTHS[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  int mon = 0;
+  for (int i = 0; i < 12; ++i) {
+    if (equalsCaseInsensitive(monStr, MONTHS[i])) {
+      mon = i + 1;
+      break;
+    }
+  }
+  if (mon == 0 || !isValidCivilDate(year, mon, day) ||
+      hour < 0 || hour > 23 || min < 0 || min > 59 || sec < 0 || sec > 59) {
+    return false;
+  }
+  outEpochSec = daysFromCivil(year, static_cast<unsigned>(mon), static_cast<unsigned>(day)) * 86400LL +
+                hour * 3600LL + min * 60LL + sec;
+  return true;
+}
+
+void OebbParser::formatViennaHHMM(int64_t utcEpochSec, char outHHMM[8]) {
+  if (utcEpochSec <= 0) {
+    std::strcpy(outHHMM, "--:--");
+    return;
+  }
+  // Approximate year from UTC days to evaluate EU DST window accurately
+  int64_t approxYear = 1970 + (utcEpochSec / 31556952LL);
+  int year = static_cast<int>(approxYear);
+  // Refine year around Dec 31 / Jan 1 boundary
+  while (daysFromCivil(year + 1, 1, 1) * 86400LL <= utcEpochSec) ++year;
+  while (daysFromCivil(year, 1, 1) * 86400LL > utcEpochSec) --year;
+
+  int64_t offsetSec = isViennaDstAtUtc(utcEpochSec, year) ? 7200LL : 3600LL;
+  int64_t localSec = utcEpochSec + offsetSec;
+  int64_t secOfDay = localSec % 86400LL;
+  if (secOfDay < 0) secOfDay += 86400LL;
+  int h = static_cast<int>(secOfDay / 3600LL);
+  int m = static_cast<int>((secOfDay % 3600LL) / 60LL);
+  std::snprintf(outHHMM, 8, "%02d:%02d", h, m);
+}
+
 bool OebbParser::parseBoard(const char* body, size_t len, const SelectedLine& sel,
                             const AppConfig& cfg, int64_t nowEpochSec,
                             DepartureRow& outRow, bool& outAnyPlanned) {
@@ -428,6 +498,8 @@ bool OebbParser::parseBoard(const char* body, size_t len, const SelectedLine& se
       int64_t effEpoch = planEpoch;
       char effHHMM[8] = {0};
       std::strncpy(effHHMM, planHHMM, sizeof(effHHMM));
+      // In HAFAS stboard.exe tickerDataOnly, board-level `rtInfo: true` indicates live ARIS/RT feed
+      // is active; punctual journeys carry `"rt": false` while delayed/cancelled journeys carry an object.
       bool isRealtime = boardHasRt;
       int delayMin = 0;
       bool cancelled = false;
@@ -458,10 +530,16 @@ bool OebbParser::parseBoard(const char* body, size_t len, const SelectedLine& se
         const char* rtTime = rtObj["dlt"].as<const char*>();
         const char* rtDate = rtObj["dld"].as<const char*>();
         if (rtTime && rtTime[0]) {
-          const char* useDate = (rtDate && rtDate[0]) ? rtDate : planDate;
+          const bool hasRtDate = (rtDate && rtDate[0] != '\0');
+          const char* useDate = hasRtDate ? rtDate : planDate;
           int64_t rtEpoch = 0;
           char rtHHMM[8] = {0};
           if (parseViennaDateTime(useDate, rtTime, nowEpochSec, rtEpoch, rtHHMM)) {
+            // If dld was omitted and the delayed time crossed midnight (e.g. 23:55 -> 00:05),
+            // roll forward by one day so the train is not dropped as already departed.
+            if (!hasRtDate && rtEpoch < planEpoch - 43200LL) {
+              rtEpoch += 86400LL;
+            }
             effEpoch = rtEpoch;
             std::strncpy(effHHMM, rtHHMM, sizeof(effHHMM));
             if (delayMin == 0 && rtEpoch > planEpoch) {
@@ -478,18 +556,20 @@ bool OebbParser::parseBoard(const char* body, size_t len, const SelectedLine& se
         }
       }
 
-      int mins = 0;
+      int mins = -1;
       if (nowEpochSec > 0) {
         int64_t diff = effEpoch - nowEpochSec;
         if (diff < -59) continue;  // Already departed > 1 min ago
         mins = (diff <= 0) ? 0 : static_cast<int>(diff / 60);
+        if (mins < minMinutes) continue;
       }
-      if (mins < minMinutes) continue;
 
       DepartureItem item;
       item.minutes = mins;
       std::strncpy(item.timeStr, effHHMM, sizeof(item.timeStr) - 1);
       item.timeStr[sizeof(item.timeStr) - 1] = '\0';
+      std::strncpy(item.plannedTimeStr, planHHMM, sizeof(item.plannedTimeStr) - 1);
+      item.plannedTimeStr[sizeof(item.plannedTimeStr) - 1] = '\0';
       item.realtime = isRealtime;
       item.epochSec = effEpoch;
       item.delayMinutes = delayMin;

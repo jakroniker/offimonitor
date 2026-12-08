@@ -233,6 +233,13 @@ bool StationCatalog::loadMergedFromFiles(const char* wlPath, const char* oebbPat
   }
 
   bool ok = loadMergedFromBuffers(wlBuf, wlLen, oebbBuf, oebbLen);
+  if (!ok && wlBuf && oebbBuf) {
+    // Graceful degradation: one corrupt catalog file must not wipe out the other valid source at boot
+    ok = loadMergedFromBuffers(wlBuf, wlLen, nullptr, 0);
+    if (!ok) {
+      ok = loadMergedFromBuffers(nullptr, 0, oebbBuf, oebbLen);
+    }
+  }
   psramFree(wlBuf);
   psramFree(oebbBuf);
   return ok;

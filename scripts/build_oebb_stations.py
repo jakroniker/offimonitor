@@ -386,11 +386,19 @@ def verify_entry(entry):
         return (entry, "", 0, [], str(e))
 
 
-def build(out_path: str, verify: bool = False):
+def build(out_path: str, verify: bool = False, version_date: str | None = None):
+    # Ensure no duplicate selection keys (stop_name, badge, eva_id, dir_eva_id, products_mask)
+    seen_keys = set()
+    for row in STATIONS:
+        key = (row[0], row[1], row[3], row[4], row[5])
+        if key in seen_keys:
+            raise ValueError(f"Duplicate ÖBB station key: {key}")
+        seen_keys.add(key)
+
+    err_count = 0
     if verify:
         print(f"Live-verifying {len(STATIONS)} ÖBB entries against fahrplan.oebb.at...")
         zero_count = 0
-        err_count = 0
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
             for entry, sname, cnt, trains, err in ex.map(verify_entry, STATIONS):
                 stop_name, badge, direction, eva_id, dir_eva, mask, vtype = entry
@@ -419,19 +427,22 @@ def build(out_path: str, verify: bool = False):
             out_lines.append(f"{sn}\t{bd}\t{dr}\t{eva_id}\t{dir_eva}\t{mask}\t{vtype}\n")
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    today = datetime.date.today().isoformat()
-    header = f"# version={today} stops={len(sorted_stops)} entries={len(out_lines)}\n"
+    ver = version_date or datetime.date.today().isoformat()
+    header = f"# version={ver} stops={len(sorted_stops)} entries={len(out_lines)}\n"
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(header)
         f.writelines(out_lines)
 
     size_kb = os.path.getsize(out_path) / 1024.0
     print(f"Wrote {out_path}: {len(sorted_stops)} stops, {len(out_lines)} ÖBB entries ({size_kb:.1f} KB)")
+    if verify and err_count > 0:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="data/oebb_stations.tsv")
     p.add_argument("--verify", action="store_true")
+    p.add_argument("--date", default=None, help="Explicit YYYY-MM-DD version header for reproducible builds")
     args = p.parse_args()
-    build(args.out, args.verify)
+    build(args.out, args.verify, args.date)

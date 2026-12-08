@@ -10,7 +10,7 @@
 
 [![ESP32-S3](https://img.shields.io/badge/Hardware-reTerminal%20Sticky%20(ESP32--S3)-111111?style=flat-square)](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html)
 [![PlatformIO](https://img.shields.io/badge/Build-PlatformIO%20%7C%20Arduino--ESP32%203.3-111111?style=flat-square)](platformio.ini)
-[![Daten](https://img.shields.io/badge/Daten-Wiener%20Linien%20OGD%20%2B%20%C3%96BB%20Scotty-111111?style=flat-square)](https://www.wienerlinien.at/open-data)
+[![Daten](https://img.shields.io/badge/Daten-Wiener%20Linien%20OGD%20(CC%20BY%204.0)%20%2B%20%C3%96BB-111111?style=flat-square)](https://www.wienerlinien.at/open-data)
 [![Language](https://img.shields.io/badge/UI-Deutsch%20%7C%20English-111111?style=flat-square)](include/core/I18n.h)
 
 <br>
@@ -200,4 +200,4 @@ Nutze dafür das mitgelieferte Skript scripts/flash.py (richte falls nötig eine
 ## Entwickler & Datenquelle
 
 - **Entwickler:** Jakob Roniger (`jakob@roniger.eu`)
-- **Datenquelle:** Stadt Wien / Wiener Linien Open Government Data ([CC BY 4.0](https://www.wienerlinien.at/open-data))
+- **Datenquellen:** Stadt Wien / Wiener Linien Open Government Data ([CC BY 4.0](https://www.wienerlinien.at/open-data)) & ÖBB Scotty (inoffizieller Abfahrtsmonitor-Endpunkt, Änderungen durch ÖBB vorbehalten)

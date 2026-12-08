@@ -79,13 +79,13 @@ class StationCatalog {
   };
   struct EntryRec {
     uint32_t lineOff;
-    uint8_t lineLen;
     uint32_t termOff;
-    uint8_t termLen;
     uint32_t maskOff;
-    uint8_t maskLen;
     uint32_t rbl;
     uint32_t dirEva;
+    uint8_t lineLen;
+    uint8_t termLen;
+    uint8_t maskLen;
     char vtype;
     Provider provider;
   };
