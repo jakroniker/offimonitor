@@ -9,7 +9,7 @@
 #include "fonts/Fonts.h"
 
 #ifndef OFFIMONITOR_VERSION
-#define OFFIMONITOR_VERSION "1.0.0"
+#define OFFIMONITOR_VERSION "1.1.0"
 #endif
 #ifndef OFFIMONITOR_DEV_NAME
 #define OFFIMONITOR_DEV_NAME "Jakob Roniger"
@@ -82,23 +82,57 @@ void drawLogoBadge(Canvas& c, int x, int y, int size) {
   c.drawText(f, x, y + (size - f.lineHeight) / 2, "Ö", false, Align::Center, size);
 }
 
-void drawLineBadge(Canvas& c, int x, int y, int size, const std::string& line) {
+void drawLineBadge(Canvas& c, int x, int y, int size, const std::string& line,
+                   core::Provider provider = core::Provider::WienerLinien) {
+  if (provider == core::Provider::Oebb && line == "S") {
+    // Iconic Vienna S-Bahn roundel (solid black circle with bold white "S")
+    int r = size / 2;
+    c.fillCircle(x + r, y + r, r, true);
+    const BitmapFont* f = &font_bold_68;
+    if (size <= 48) {
+      f = &font_bold_24;
+    } else if (size <= 76) {
+      f = &font_bold_32;
+    } else if (size <= 98) {
+      f = &font_bold_48;
+    }
+    if (c.measureText(*f, line) > size - 14) f = &font_bold_48;
+    if (c.measureText(*f, line) > size - 12) f = &font_bold_32;
+    if (c.measureText(*f, line) > size - 10) f = &font_bold_24;
+    if (c.measureText(*f, line) > size - 8) f = &font_bold_18;
+    c.drawText(*f, x, y + (size - f->lineHeight) / 2, line, false, Align::Center, size);
+    return;
+  }
+
   c.fillRoundRect(x, y, size, size, std::max(6, size / 12), true);
+  if (provider == core::Provider::Oebb && size >= 34) {
+    // Inner white hairline frame distinguishes ÖBB rail badges from Wiener Linien badges
+    int inset = (size >= 64) ? 4 : 3;
+    c.drawRoundRect(x + inset, y + inset, size - 2 * inset, size - 2 * inset,
+                    std::max(4, (size - 2 * inset) / 12), (size >= 64) ? 2 : 1, false);
+  }
   const BitmapFont* f = &font_bold_68;
-  if (size <= 76) {
+  if (size <= 48) {
+    f = &font_bold_24;
+  } else if (size <= 76) {
     f = &font_bold_32;
   } else if (size <= 98) {
     f = &font_bold_48;
   }
-  if (c.measureText(*f, line) > size - 12) f = &font_bold_48;
-  if (c.measureText(*f, line) > size - 10) f = &font_bold_32;
-  if (c.measureText(*f, line) > size - 8) f = &font_bold_24;
+  int pad = (provider == core::Provider::Oebb) ? 16 : 12;
+  if (c.measureText(*f, line) > size - pad) f = &font_bold_48;
+  if (c.measureText(*f, line) > size - pad) f = &font_bold_32;
+  if (c.measureText(*f, line) > size - (pad - 2)) f = &font_bold_24;
+  if (c.measureText(*f, line) > size - (pad - 4)) f = &font_bold_18;
+  if (c.measureText(*f, line) > size - 6) f = &font_reg_14;
   c.drawText(*f, x, y + (size - f->lineHeight) / 2, line, false, Align::Center, size);
 }
 
-bool isLineSelected(const core::AppConfig& cfg, uint32_t rbl, const std::string& line) {
+bool isLineSelected(const core::AppConfig& cfg, const core::PlatformInfo& p) {
   for (uint8_t i = 0; i < cfg.lineCount && i < core::MAX_SELECTED_LINES; ++i) {
-    if (cfg.lines[i].rbl == rbl && line == cfg.lines[i].line) return true;
+    if (core::isSameSelectionKey(cfg.lines[i], p.provider, p.rbl, p.line, p.dirEva, p.productsMask)) {
+      return true;
+    }
   }
   return false;
 }
@@ -332,7 +366,7 @@ void Screens::renderStopsOverview(Canvas& c, const core::AppConfig& cfg,
       c.drawRoundRect(r.x, r.y, r.w, r.h, 8, 2, true);
 
       int badgeSz = rowH - 10;
-      drawLineBadge(c, r.x + 6, r.y + 5, badgeSz, cfg.lines[i].line);
+      drawLineBadge(c, r.x + 6, r.y + 5, badgeSz, cfg.lines[i].line, cfg.lines[i].provider);
 
       int tx = r.x + badgeSz + 18;
       int delW = 46;
@@ -420,13 +454,13 @@ void Screens::renderLinePicker(Canvas& c, const core::AppConfig& cfg,
     const auto& p = platforms[i];
     int ry = y + (i - start) * (rowH + gap);
     Rect r = {pad, ry, W - 2 * pad, rowH};
-    bool checked = isLineSelected(cfg, p.rbl, p.line);
+    bool checked = isLineSelected(cfg, p);
     c.drawRoundRect(r.x, r.y, r.w, r.h, 8, checked ? 3 : 2, true);
 
     c.drawCheckBox(r.x + 12, r.y + (r.h - 28) / 2, 28, checked);
 
     int badgeSz = rowH - 10;
-    drawLineBadge(c, r.x + 52, r.y + 5, badgeSz, p.line);
+    drawLineBadge(c, r.x + 52, r.y + 5, badgeSz, p.line, p.provider);
 
     int tx = r.x + 52 + badgeSz + 16;
     std::string dir = std::string("→ ") + p.terminus;
@@ -705,16 +739,52 @@ void Screens::renderDepartures(Canvas& c, const core::AppConfig& cfg,
     }
 
     int badgeY = ry + (rowH - badgeSz) / 2;
-    drawLineBadge(c, padX, badgeY, badgeSz, row.line);
+    drawLineBadge(c, padX, badgeY, badgeSz, row.line, row.provider);
 
     int mainX = padX + badgeSz + (portrait ? 16 : 24);
     int mainW = W - padX - mainX;
 
-    // Destination + optional stop name (when multi-stop) + optional alert badge
+    const bool isOebb = (row.provider == core::Provider::Oebb);
+    const BitmapFont* fRowMin = fMin;
+    const BitmapFont* fOebbSub1 = (rowH >= 165) ? &font_bold_18 : ((rowH >= 135) ? &font_reg_16 : &font_reg_14);
+    const BitmapFont* fOebbSub2 = (rowH >= 165) ? &font_reg_16 : &font_reg_14;
     int destH = fDest->lineHeight;
-    int depBlockH = cfg.lowPowerMode ? fLpTime->lineHeight
-                                     : (fMin->lineHeight + 4 + fTime->lineHeight);
     int gap = (rowH >= 150) ? 10 : 6;
+
+    // Fit ÖBB's countdown + 2 sub-lines strictly inside rowH using real font lineHeights
+    bool oebbTwoSub = false;
+    if (isOebb) {
+      if (cfg.lowPowerMode) {
+        int twoH = destH + gap + fLpTime->lineHeight + 3 + font_reg_14.lineHeight + 1 + font_reg_14.lineHeight;
+        oebbTwoSub = (twoH <= rowH - 8);
+      } else {
+        int extraH = 3 + fOebbSub1->lineHeight + 2 + fOebbSub2->lineHeight;
+        if (fRowMin == &font_bold_68 && destH + gap + fRowMin->lineHeight + extraH > rowH - 8) {
+          fRowMin = &font_bold_48;
+        }
+        if (fRowMin == &font_bold_48 && destH + gap + fRowMin->lineHeight + extraH > rowH - 8) {
+          fRowMin = &font_bold_32;
+        }
+        if (rowH < 120) gap = 4;
+        oebbTwoSub = (destH + gap + fRowMin->lineHeight + extraH <= rowH - 8);
+      }
+    }
+
+    // Destination + optional stop name (when multi-stop) + optional alert badge
+    int depBlockH = 0;
+    if (cfg.lowPowerMode) {
+      if (isOebb) {
+        depBlockH = fLpTime->lineHeight + 3 + font_reg_14.lineHeight +
+                    (oebbTwoSub ? (1 + font_reg_14.lineHeight) : 0);
+      } else {
+        depBlockH = fLpTime->lineHeight;
+      }
+    } else if (isOebb) {
+      depBlockH = fRowMin->lineHeight + 3 + (oebbTwoSub ? (fOebbSub1->lineHeight + 2 + fOebbSub2->lineHeight)
+                                                        : font_reg_14.lineHeight);
+    } else {
+      depBlockH = fRowMin->lineHeight + 4 + fTime->lineHeight;
+    }
     int blockTotal = destH + gap + depBlockH;
     int topY = ry + std::max(4, (rowH - blockTotal) / 2);
 
@@ -731,7 +801,12 @@ void Screens::renderDepartures(Canvas& c, const core::AppConfig& cfg,
     }
 
     int depY = topY + destH + gap;
-    if (row.departures.empty()) {
+    const char* platShort = core::tr(cfg.lang, core::Str::PlatformShort);
+    const char* cancelStr = core::tr(cfg.lang, core::Str::Cancelled);
+
+    if (row.fetchFailed) {
+      c.drawText(font_reg_20, mainX, depY + 6, core::tr(cfg.lang, core::Str::FetchFailed), true);
+    } else if (row.departures.empty()) {
       c.drawText(font_reg_20, mainX, depY + 6, core::tr(cfg.lang, core::Str::NoDepartures), true);
     } else if (cfg.lowPowerMode) {
       // Low-Power Mode: show up to 4 (landscape) or 3 (portrait) large clock times!
@@ -741,37 +816,115 @@ void Screens::renderDepartures(Canvas& c, const core::AppConfig& cfg,
       for (int d = 0; d < nCols; ++d) {
         const auto& dep = row.departures[d];
         int cx = mainX + d * colW;
-        std::string t = std::string(dep.timeStr) + (dep.realtime ? "" : "*");
-        c.drawText(*fLpTime, cx, depY, t, true);
-        if (!dep.shortTowards.empty()) {
-          c.drawTextTruncated(font_reg_14, cx, depY + fLpTime->lineHeight + 1, colW - 6,
-                              "→ " + dep.shortTowards, true);
+        if (isOebb) {
+          if (dep.cancelled) {
+            const BitmapFont& fCanc = (fLpTime == &font_bold_48) ? font_bold_24 : font_bold_18;
+            int cyOff = std::max(0, (fLpTime->lineHeight - fCanc.lineHeight) / 2);
+            c.drawTextTruncated(fCanc, cx, depY + cyOff, colW - 6, cancelStr, true);
+          } else {
+            std::string t = std::string(dep.timeStr) + (dep.realtime ? "" : "*");
+            c.drawText(*fLpTime, cx, depY, t, true);
+          }
+          std::string sub1 = dep.trainLine;
+          if (dep.cancelled && dep.timeStr[0]) {
+            if (!sub1.empty()) sub1 += " · ";
+            sub1 += dep.timeStr;
+          } else if (dep.delayMinutes > 0) {
+            if (!sub1.empty()) sub1 += " ";
+            sub1 += "+" + std::to_string(dep.delayMinutes);
+          } else if (!dep.platform.empty()) {
+            std::string withPlat = sub1 + (sub1.empty() ? "" : " · ") + platShort + dep.platform +
+                                   (dep.platformChanged ? "!" : "");
+            if (c.measureText(font_reg_14, withPlat) <= colW - 6) sub1 = withPlat;
+          }
+          if (oebbTwoSub) {
+            c.drawTextTruncated(font_reg_14, cx, depY + fLpTime->lineHeight + 2, colW - 6, sub1, true);
+            if (!dep.shortTowards.empty()) {
+              c.drawTextTruncated(font_reg_14, cx, depY + fLpTime->lineHeight + 2 + font_reg_14.lineHeight + 1,
+                                  colW - 6, "→ " + dep.shortTowards, true);
+            }
+          } else {
+            std::string combined = sub1;
+            if (!dep.shortTowards.empty()) {
+              if (!combined.empty()) combined += " ";
+              combined += dep.shortTowards;
+            }
+            c.drawTextTruncated(font_reg_14, cx, depY + fLpTime->lineHeight + 2, colW - 6, combined, true);
+          }
+        } else {
+          std::string t = std::string(dep.timeStr) + (dep.realtime ? "" : "*");
+          c.drawText(*fLpTime, cx, depY, t, true);
+          if (!dep.shortTowards.empty()) {
+            c.drawTextTruncated(font_reg_14, cx, depY + fLpTime->lineHeight + 1, colW - 6,
+                                "→ " + dep.shortTowards, true);
+          }
         }
       }
     } else {
-      // Normal Mode: 3 side-by-side countdowns + clock time underneath (plus short-turn destination!)
+      // Normal Mode: 3 side-by-side countdowns + metadata underneath
       int maxCols = 3;
       int nCols = std::min<int>(maxCols, static_cast<int>(row.departures.size()));
       int colW = mainW / maxCols;
       const char* minUnit = core::tr(cfg.lang, core::Str::MinUnit);
-      const BitmapFont& fUnit = (fMin == &font_bold_68) ? font_reg_20 : font_reg_16;
+      const BitmapFont& fUnit = (fRowMin == &font_bold_68) ? font_reg_20 : font_reg_16;
 
       for (int d = 0; d < nCols; ++d) {
         const auto& dep = row.departures[d];
         int cx = mainX + d * colW;
-        std::string num = std::to_string(dep.minutes);
-        c.drawText(*fMin, cx, depY, num, true);
-        int nw = c.measureText(*fMin, num);
-        int unitY = depY + fMin->ascent - fUnit.ascent;
-        if (cx + nw + 4 + c.measureText(fUnit, minUnit) < cx + colW - 4) {
-          c.drawText(fUnit, cx + nw + 4, unitY, minUnit, true);
-        }
-        std::string t = std::string(dep.timeStr) + (dep.realtime ? "" : "*");
-        if (!dep.shortTowards.empty()) {
-          std::string label = t + " → " + dep.shortTowards;
-          c.drawTextTruncated(font_reg_14, cx, depY + fMin->lineHeight + 3, colW - 8, label, true);
+        if (isOebb && dep.cancelled) {
+          const BitmapFont& fCanc = (rowH >= 135) ? font_bold_24 : font_bold_18;
+          int cyOff = std::max(0, (fRowMin->lineHeight - fCanc.lineHeight) / 2);
+          c.drawTextTruncated(fCanc, cx, depY + cyOff, colW - 8, cancelStr, true);
         } else {
-          c.drawText(*fTime, cx, depY + fMin->lineHeight + 3, t, true);
+          std::string num = std::to_string(dep.minutes);
+          c.drawText(*fRowMin, cx, depY, num, true);
+          int nw = c.measureText(*fRowMin, num);
+          int unitY = depY + fRowMin->ascent - fUnit.ascent;
+          if (cx + nw + 4 + c.measureText(fUnit, minUnit) < cx + colW - 4) {
+            c.drawText(fUnit, cx + nw + 4, unitY, minUnit, true);
+          }
+        }
+
+        std::string t = std::string(dep.timeStr) + (dep.realtime ? "" : "*");
+        if (isOebb) {
+          std::string sub1;
+          if (!dep.trainLine.empty()) sub1 = dep.trainLine + " · ";
+          sub1 += t;
+          if (!dep.cancelled && dep.delayMinutes > 0) {
+            sub1 += " +" + std::to_string(dep.delayMinutes);
+          }
+          if (!dep.platform.empty()) {
+            std::string withPlat = sub1 + " · " + platShort + dep.platform +
+                                   (dep.platformChanged ? "!" : "");
+            if (c.measureText(*fOebbSub1, withPlat) <= colW - 8) {
+              sub1 = withPlat;
+            }
+          }
+          int sub1Y = depY + fRowMin->lineHeight + 3;
+          if (oebbTwoSub) {
+            c.drawTextTruncated(*fOebbSub1, cx, sub1Y, colW - 8, sub1, true);
+            if (!dep.shortTowards.empty()) {
+              c.drawTextTruncated(*fOebbSub2, cx, sub1Y + fOebbSub1->lineHeight + 2, colW - 8,
+                                  "→ " + dep.shortTowards, true);
+            }
+          } else {
+            // Compact 1-line metadata for tight 4-row landscape layout: "S1 15:27 → Wien Hbf"
+            std::string compact;
+            if (!dep.trainLine.empty()) compact = dep.trainLine + " ";
+            compact += t;
+            if (!dep.cancelled && dep.delayMinutes > 0) {
+              compact += "+" + std::to_string(dep.delayMinutes);
+            }
+            if (!dep.shortTowards.empty()) compact += " → " + dep.shortTowards;
+            c.drawTextTruncated(font_reg_14, cx, sub1Y, colW - 8, compact, true);
+          }
+        } else {
+          if (!dep.shortTowards.empty()) {
+            std::string label = t + " → " + dep.shortTowards;
+            c.drawTextTruncated(font_reg_14, cx, depY + fRowMin->lineHeight + 3, colW - 8, label, true);
+          } else {
+            c.drawText(*fTime, cx, depY + fRowMin->lineHeight + 3, t, true);
+          }
         }
       }
     }
@@ -1209,8 +1362,13 @@ void Screens::renderDeviceStatus(Canvas& c, const core::AppConfig& cfg,
     row(core::tr(cfg.lang, core::Str::StatusEnv), e);
   }
 
-  std::string dbVal = std::to_string(tel.dbStops) + " stops · " + std::to_string(tel.dbEntries) + " RBLs";
-  if (!tel.dbVersion.empty()) dbVal += " (" + tel.dbVersion + ")";
+  std::string dbVal = std::to_string(tel.dbStops) + " stops · " + std::to_string(tel.dbEntries);
+  if (tel.dbOebbEntries > 0) {
+    dbVal += " (incl. " + std::to_string(tel.dbOebbEntries) + " ÖBB)";
+  } else {
+    dbVal += " RBLs";
+  }
+  if (!tel.dbVersion.empty()) dbVal += " · " + tel.dbVersion;
   row(core::tr(cfg.lang, core::Str::StatusStationDb), dbVal);
   row(core::tr(cfg.lang, core::Str::StatusFirmware), std::string("Öffimonitor v") + OFFIMONITOR_VERSION);
 

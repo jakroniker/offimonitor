@@ -1,0 +1,16 @@
+journeysObj = {
+"headTexts":["Zeit","Fahrt","Nach","Steig","Abfahrten","Aktuell","Ankunft"],
+"stationName":"Liesing (Wien)",
+"stationEvaId":"1192301",
+"boardType":"dep",
+"imgPath":"/hafas-res/img/",
+"iconProductsSubPath":"vs_oebb/",
+"rtInfo":true,
+"journey":[
+{"id":"147975816","ti":"15:18","da":"08.12.2026","pr":"S 3","st":"Wr.Neustadt Hbf","lastStop":"Wr.Neustadt Hbf","ati":"16:16","tr":"1","trChg":false,"rt":{"status":null,"dlm":"8","dlt":"15:26","dld":"08.12.2026"},"rta":false}
+,{"id":"147320815","ti":"15:28","da":"08.12.2026","pr":"S 2","st":"M&#246;dling","lastStop":"M&#246;dling Bahnhof","ati":"15:35","tr":"1","trChg":false,"rt":{"status":"Ausfall","dlm":null,"dlt":null,"dld":null},"rta":false}
+,{"id":"147086816","ti":"15:44","da":"08.12.2026","pr":"REX 1","st":"Wr.Neustadt Hbf","lastStop":"Wr.Neustadt Hbf","ati":"16:19","tr":"1","trChg":false,"rt":false,"rta":false}
+,{"id":"147991814","ti":"15:48","da":"08.12.2026","pr":"S 3","st":"M&#246;dling","lastStop":"M&#246;dling Bahnhof","ati":"15:55","tr":"1","trChg":false,"rt":false,"rta":false}
+],
+"maxJ":3
+}

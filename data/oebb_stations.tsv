@@ -1,0 +1,160 @@
+# version=2026-12-08 stops=68 entries=159
+Aspern Nord	S	Stadlau / Wien Hbf	1292207	1192208	0000110000000	S
+Aspern Nord	ÖBB	Alle Züge	1292207	0	1111110000000	Z
+Atzgersdorf	S	Meidling / Wien Hbf	1192304	1191201	0000110000000	S
+Atzgersdorf	S	Liesing / Mödling	1192304	1192301	0000110000000	S
+Baden	S	Mödling / Wien Meidling	1230601	1231701	0000110000000	S
+Baden	S	Wr. Neustadt	1230601	8100516	0000110000000	S
+Baden	ÖBB	Alle Züge	1230601	0	1111110000000	Z
+Blumental	S	Meidling / Wien Hbf	1292302	1191201	0000110000000	S
+Blumental	S	Wampersdorf / Wr. Neustadt	1292302	1231707	0000110000000	S
+Breitensee	S	Handelskai (S45)	1191404	1292001	0000110000000	S
+Breitensee	S	Hütteldorf (S45)	1191404	1191401	0000110000000	S
+Bruck/Leitha	S	Wien Hbf	1230712	1290401	0000110000000	S
+Bruck/Leitha	ÖBB	Alle Züge	1230712	0	1111110000000	Z
+Brunn-Maria Enzersdorf	S	Liesing / Meidling	1231703	1192301	0000110000000	S
+Brunn-Maria Enzersdorf	S	Mödling / Wr. Neustadt	1231703	1231701	0000110000000	S
+Brünner Straße	S	Floridsdorf / Praterstern	1292106	1192101	0000110000000	S
+Brünner Straße	S	Korneuburg / Stockerau	1292106	1231203	0000110000000	S
+Erzherzog-Karl-Straße	S	Stadlau / Wien Hbf	1292206	1192208	0000110000000	S
+Erzherzog-Karl-Straße	S	Aspern Nord / Marchegg	1292206	1292207	0000110000000	S
+Floridsdorf	S	Praterstern / Wien Mitte	1192101	1290201	0000110000000	S
+Floridsdorf	S	Leopoldau / Gänserndorf	1192101	1292103	0000110000000	S
+Floridsdorf	S	Korneuburg / Stockerau	1192101	1231203	0000110000000	S
+Floridsdorf	ÖBB	Alle Züge	1192101	0	1111110000000	Z
+Flughafen Wien	S	Wien Hbf / Meidling	1193001	1290401	0000110000000	S
+Flughafen Wien	S	St. Marx / Wien Mitte (S7)	1193001	1190302	0000110000000	S
+Flughafen Wien	ÖBB	Alle Züge	1193001	0	1111110000000	Z
+Franz-Josefs-Bahnhof	S	Heiligenstadt / Tulln	8100446	1191901	0000110000000	S
+Franz-Josefs-Bahnhof	ÖBB	Alle Züge	8100446	0	1111110000000	Z
+Gänserndorf	S	Floridsdorf / Wien	1230807	1192101	0000110000000	S
+Gänserndorf	ÖBB	Alle Züge	1230807	0	1111110000000	Z
+Geiselbergstraße	S	St. Marx / Wien Mitte	1291104	1190302	0000110000000	S
+Geiselbergstraße	S	Flughafen Wien / Wolfsthal	1291104	1193001	0000110000000	S
+Gerasdorf	S	Leopoldau / Floridsdorf	1232410	1292103	0000110000000	S
+Gerasdorf	S	Wolkersdorf / Mistelbach	1232410	1231601	0000110000000	S
+Gersthof	S	Handelskai (S45)	1191801	1292001	0000110000000	S
+Gersthof	S	Hütteldorf (S45)	1191801	1191401	0000110000000	S
+Grillgasse	S	Wien Hbf / Meidling	1291106	1290401	0000110000000	S
+Grillgasse	S	Bruck/Leitha	1291106	1230712	0000110000000	S
+Hadersdorf	S	Hütteldorf / Westbahnhof	1191402	1191401	0000110000000	S
+Hadersdorf	S	Purkersdorf / Neulengbach	1191402	1132456	0000110000000	S
+Haidestraße	S	Wien Hbf / Meidling	1291102	1290401	0000110000000	S
+Haidestraße	S	Stadlau / Aspern Nord	1291102	1192208	0000110000000	S
+Handelskai	S	Floridsdorf / Nord	1292001	1192101	0000110000000	S
+Handelskai	S	Praterstern / Wien Mitte	1292001	1290201	0000110000000	S
+Handelskai	S	Heiligenstadt / Hütteldorf (S45)	1292001	1191901	0000110000000	S
+Hauptbahnhof	S	Meidling / Liesing	1290401	1191201	0000110000000	S
+Hauptbahnhof	S	Aspern Nord (S80/REX)	1290401	1192208	0000110000000	S
+Hauptbahnhof	S	Flughafen Wien	1290401	1193001	0000110000000	S
+Hauptbahnhof	S	Bruck/Leitha (S60/REX)	1290401	1230712	0000110000000	S
+Hauptbahnhof	S	Floridsdorf / Nord	1290401	1192101	0000110000000	S
+Hauptbahnhof	ÖBB	Alle Züge	1290401	0	1111110000000	Z
+Heiligenstadt	S	Handelskai (S45)	1191901	1292001	0000110000000	S
+Heiligenstadt	S	Hütteldorf (S45)	1191901	1191401	0000110000000	S
+Heiligenstadt	S	Franz-Josefs-Bf	1191901	8100446	0000110000000	S
+Heiligenstadt	S	Klosterneuburg / Tulln	1191901	1232414	0000110000000	S
+Hernals	S	Handelskai (S45)	1191701	1292001	0000110000000	S
+Hernals	S	Hütteldorf (S45)	1191701	1191401	0000110000000	S
+Hetzendorf	S	Meidling / Wien Hbf	1191202	1191201	0000110000000	S
+Hetzendorf	S	Liesing / Mödling	1191202	1192301	0000110000000	S
+Hirschstetten	S	Stadlau / Wien Hbf	1192203	1192208	0000110000000	S
+Hirschstetten	S	Aspern Nord	1192203	1292207	0000110000000	S
+Hütteldorf	S	Westbahnhof	1191401	1291501	0000110000000	S
+Hütteldorf	S	Purkersdorf / St. Pölten	1191401	1232402	0000110000000	S
+Hütteldorf	S	Handelskai (S45)	1191401	1292001	0000110000000	S
+Hütteldorf	S	Meidling / Wien Hbf (S80)	1191401	1191201	0000110000000	S
+Hütteldorf	ÖBB	Alle Züge	1191401	0	1111110000000	Z
+Jedlersdorf	S	Floridsdorf / Praterstern	1192103	1192101	0000110000000	S
+Jedlersdorf	S	Korneuburg / Stockerau	1192103	1231203	0000110000000	S
+Kaiserebersdorf	S	St. Marx / Wien Mitte	1191103	1190302	0000110000000	S
+Kaiserebersdorf	S	Flughafen Wien / Wolfsthal	1191103	1193001	0000110000000	S
+Kledering Bahnhof	S	Wien Hbf / Meidling	1232407	1290401	0000110000000	S
+Kledering Bahnhof	S	Bruck/Leitha	1232407	1230712	0000110000000	S
+Klosterneuburg-Kierling	S	Heiligenstadt / Wien	1232414	1191901	0000110000000	S
+Klosterneuburg-Kierling	ÖBB	Alle Züge	1232414	0	1111110000000	Z
+Klosterneuburg-Weidling	S	Heiligenstadt / Wien	1232413	1191901	0000110000000	S
+Klosterneuburg-Weidling	S	Kierling / Tulln	1232413	1232414	0000110000000	S
+Korneuburg	S	Floridsdorf / Wien	1231203	1192101	0000110000000	S
+Korneuburg	S	Stockerau / Hollabrunn	1231203	1231205	0000110000000	S
+Krottenbachstraße	S	Handelskai (S45)	1291902	1292001	0000110000000	S
+Krottenbachstraße	S	Hütteldorf (S45)	1291902	1191401	0000110000000	S
+Leopoldau	S	Floridsdorf / Praterstern	1292103	1192101	0000110000000	S
+Leopoldau	S	Süßenbrunn / Gänserndorf	1292103	1230807	0000110000000	S
+Leopoldau	S	Gerasdorf / Wolkersdorf	1292103	1231601	0000110000000	S
+Liesing	S	Meidling / Wien Hbf	1192301	1191201	0000110000000	S
+Liesing	S	Mödling / Wr. Neustadt	1192301	1231701	0000110000000	S
+Matzleinsdorfer Platz	S	Wien Hbf / Nord	1290501	1290401	0000110000000	S
+Matzleinsdorfer Platz	S	Meidling / Süd	1290501	1191201	0000110000000	S
+Meidling	S	Wien Hbf / Nord	1191201	1290401	0000110000000	S
+Meidling	S	Liesing / Mödling	1191201	1192301	0000110000000	S
+Meidling	S	Hütteldorf (S80)	1191201	1191401	0000110000000	S
+Meidling	ÖBB	Alle Züge	1191201	0	1111110000000	Z
+Mödling	S	Liesing / Wien Meidling	1231701	1192301	0000110000000	S
+Mödling	S	Baden / Wr. Neustadt	1231701	1230601	0000110000000	S
+Mödling	ÖBB	Alle Züge	1231701	0	1111110000000	Z
+Nußdorf	S	Franz-Josefs-Bf	1291901	8100446	0000110000000	S
+Nußdorf	S	Klosterneuburg / Tulln	1291901	1232414	0000110000000	S
+Oberdöbling	S	Handelskai (S45)	1291904	1292001	0000110000000	S
+Oberdöbling	S	Hütteldorf (S45)	1291904	1191401	0000110000000	S
+Ottakring	S	Handelskai (S45)	1191601	1292001	0000110000000	S
+Ottakring	S	Hütteldorf (S45)	1191601	1191401	0000110000000	S
+Penzing	S	Westbahnhof	1191406	1291501	0000110000000	S
+Penzing	S	Hütteldorf / Purkersdorf	1191406	1191401	0000110000000	S
+Penzing	S	Handelskai (S45)	1191406	1292001	0000110000000	S
+Perchtoldsdorf	S	Liesing / Meidling	1231702	1192301	0000110000000	S
+Perchtoldsdorf	S	Mödling / Wr. Neustadt	1231702	1231701	0000110000000	S
+Praterkai	S	Wien Hbf / Meidling	1290202	1290401	0000110000000	S
+Praterkai	S	Stadlau / Aspern Nord	1290202	1192208	0000110000000	S
+Praterstern	S	Floridsdorf / Nord	1290201	1192101	0000110000000	S
+Praterstern	S	Wien Mitte / Meidling	1290201	1290302	0000110000000	S
+Praterstern	ÖBB	Alle Züge	1290201	0	1111110000000	Z
+Purkersdorf Zentrum Bahnhof	S	Hütteldorf / Westbahnhof	1232402	1191401	0000110000000	S
+Purkersdorf Zentrum Bahnhof	S	St. Pölten / Neulengbach	1232402	8100008	0000110000000	S
+Quartier Belvedere	S	Wien Mitte / Floridsdorf	8101473	1290302	0000110000000	S
+Quartier Belvedere	S	Wien Hbf / Meidling	8101473	1290401	0000110000000	S
+Rennweg	S	Wien Mitte / Floridsdorf	1290303	1290302	0000110000000	S
+Rennweg	S	Wien Hbf / Meidling	1290303	1290401	0000110000000	S
+Rennweg	S	Flughafen Wien (S7)	1290303	1193001	0000110000000	S
+Schwechat Bahnhof	S	St. Marx / Wien Mitte	1232417	1190302	0000110000000	S
+Schwechat Bahnhof	S	Flughafen Wien / Wolfsthal	1232417	1193001	0000110000000	S
+Siemensstraße	S	Floridsdorf / Praterstern	1292105	1192101	0000110000000	S
+Siemensstraße	S	Leopoldau / Nord	1292105	1292103	0000110000000	S
+Simmering	S	Wien Hbf / Meidling	1291103	1290401	0000110000000	S
+Simmering	S	Stadlau / Aspern Nord	1291103	1192208	0000110000000	S
+Speising	S	Meidling / Wien Hbf	1191303	1191201	0000110000000	S
+Speising	S	Hütteldorf	1191303	1191401	0000110000000	S
+Spittelau	S	Franz-Josefs-Bf	1290901	8100446	0000110000000	S
+Spittelau	S	Klosterneuburg / Tulln	1290901	1232414	0000110000000	S
+St. Marx	S	Wien Mitte / Floridsdorf	1190302	1290302	0000110000000	S
+St. Marx	S	Flughafen Wien / Wolfsthal	1190302	1193001	0000110000000	S
+St. Pölten Hbf	S	Wien Westbahnhof / Hbf	8100008	1191401	0000110000000	S
+St. Pölten Hbf	ÖBB	Alle Züge	8100008	0	1111110000000	Z
+Stadlau	S	Wien Hbf / Meidling	1192208	1290401	0000110000000	S
+Stadlau	S	Aspern Nord / Marchegg	1192208	1292207	0000110000000	S
+Stockerau	S	Korneuburg / Wien	1231205	1231203	0000110000000	S
+Stockerau	ÖBB	Alle Züge	1231205	0	1111110000000	Z
+Strebersdorf	S	Floridsdorf / Praterstern	1192102	1192101	0000110000000	S
+Strebersdorf	S	Korneuburg / Stockerau	1192102	1231203	0000110000000	S
+Süßenbrunn	S	Leopoldau / Floridsdorf	1292203	1292103	0000110000000	S
+Süßenbrunn	S	Gänserndorf	1292203	1230807	0000110000000	S
+Traisengasse	S	Floridsdorf / Nord	1292002	1192101	0000110000000	S
+Traisengasse	S	Praterstern / Wien Mitte	1292002	1290201	0000110000000	S
+Unterpurkersdorf Bahnhof	S	Hütteldorf / Westbahnhof	1132456	1191401	0000110000000	S
+Unterpurkersdorf Bahnhof	S	Purkersdorf / Neulengbach	1132456	1232402	0000110000000	S
+Weidlingau Bahnhof	S	Hütteldorf / Westbahnhof	1191403	1191401	0000110000000	S
+Weidlingau Bahnhof	S	Purkersdorf / Neulengbach	1191403	1132456	0000110000000	S
+Westbahnhof	S	Hütteldorf / Purkersdorf	1291501	1191401	0000110000000	S
+Westbahnhof	ÖBB	Alle Züge	1291501	0	1111110000000	Z
+Wien Mitte-Landstraße	S	Praterstern / Floridsdorf	1290302	1290201	0000110000000	S
+Wien Mitte-Landstraße	S	Wien Hbf / Meidling	1290302	1290401	0000110000000	S
+Wien Mitte-Landstraße	S	Flughafen Wien (S7)	1290302	1193001	0000110000000	S
+Wien Mitte-Landstraße	ÖBB	Alle Züge	1290302	0	1111110000000	Z
+Wolf in der Au	S	Hütteldorf / Westbahnhof	1291405	1191401	0000110000000	S
+Wolf in der Au	S	Purkersdorf / Neulengbach	1291405	1132456	0000110000000	S
+Wolkersdorf	S	Floridsdorf / Wien	1231601	1192101	0000110000000	S
+Wolkersdorf	ÖBB	Alle Züge	1231601	0	1111110000000	Z
+Wr. Neustadt Hbf	S	Baden / Wien	8100516	1191201	0000110000000	S
+Wr. Neustadt Hbf	ÖBB	Alle Züge	8100516	0	1111110000000	Z
+Zentralfriedhof Bahnhof	S	St. Marx / Wien Mitte	1291105	1190302	0000110000000	S
+Zentralfriedhof Bahnhof	S	Flughafen Wien / Wolfsthal	1291105	1193001	0000110000000	S

@@ -4,13 +4,13 @@
 
 # Öffimonitor
 
-**Eigenständige Echtzeit-Abfahrtsmonitor-Firmware für die Wiener Linien auf dem Seeed Studio reTerminal Sticky**
+**Eigenständige Echtzeit-Abfahrtsmonitor-Firmware für Wiener Linien & ÖBB (S-Bahn / REX / Züge) auf dem Seeed Studio reTerminal Sticky**
 
 *Kein Server · Kein Home Assistant · Kein Abo — einfach flashen, WLAN & Haltestellen direkt am Touchscreen wählen, fertig.*
 
 [![ESP32-S3](https://img.shields.io/badge/Hardware-reTerminal%20Sticky%20(ESP32--S3)-111111?style=flat-square)](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html)
 [![PlatformIO](https://img.shields.io/badge/Build-PlatformIO%20%7C%20Arduino--ESP32%203.3-111111?style=flat-square)](platformio.ini)
-[![Wiener Linien OGD](https://img.shields.io/badge/Daten-Wiener%20Linien%20OGD%20(CC%20BY%204.0)-111111?style=flat-square)](https://www.wienerlinien.at/open-data)
+[![Daten](https://img.shields.io/badge/Daten-Wiener%20Linien%20OGD%20%2B%20%C3%96BB%20Scotty-111111?style=flat-square)](https://www.wienerlinien.at/open-data)
 [![Language](https://img.shields.io/badge/UI-Deutsch%20%7C%20English-111111?style=flat-square)](include/core/I18n.h)
 
 <br>
@@ -25,9 +25,10 @@
 
 **Öffimonitor** verwandelt das magnetische 3,97"-E-Paper-Display **[Seeed Studio reTerminal Sticky](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html)** (106 × 65,5 × 7,3 mm, 800 × 480 px, kapazitiver Touchscreen) in einen eigenständigen Wiener-Linien-Abfahrtsmonitor für Wohnungseingang, Schreibtisch oder Kühlschrank:
 
-- **100 % eigenständig (Standalone):** Direkte TLS-verifizierte HTTPS-Abfrage der offenen Echtzeit-API der Wiener Linien — kein TRMNL-Server, keine Cloud.
+- **100 % eigenständig (Standalone):** Direkte TLS-verifizierte HTTPS-Abfrage der offenen Echtzeit-API der Wiener Linien sowie der ÖBB-Scotty-Abfahrtsdaten — kein TRMNL-Server, keine Cloud.
+- **Wiener Linien & ÖBB frei kombinierbar:** U-Bahn, Straßenbahn, Bus, Nachtbus sowie alle Wiener S-Bahnen (`S1`–`S80`), Regionalzüge (`REX`, `R`, `CJX`) und ÖBB-Fernzüge (`RJ`, `RJX`, `IC`, `EC`, `ICE`) mit richtungsbasierter Korridor-Auswahl (z. B. *Liesing → Meidling / Wien Hbf* & *Mödling / Wr. Neustadt*), Verspätungs-, Gleis- und Ausfallanzeige.
 - **Geführte 4-Schritt-Ersteinrichtung direkt am Gerät:** Sprache wählen (`DE` / `EN`) → WLAN scannen & Passwort eintippen → Haltestellen suchen & Linien/Richtungen anhaken → starten.
-- **Ganz Wien offline im Flash + OTA-Update:** Alle **1.726 Haltestellen** und **6.231 Steige (RBLs)** sind direkt am Gerät gespeichert (< 0,3 ms Live-Suche im PSRAM) und lassen sich im Einstellungsmenü jederzeit über WLAN aus den offiziellen OGD-Daten aktualisieren.
+- **Ganz Wien & S-Bahn-Umland offline im Flash + OTA-Update:** Alle **1.726 Wiener-Linien-Haltestellen** und **68 ÖBB-/S-Bahn-Bahnhöfe** (159 Richtungen) sind direkt am Gerät gespeichert (< 0,3 ms Live-Suche im PSRAM). Wiener-Linien-OGD-Daten lassen sich jederzeit im Einstellungsmenü über WLAN aktualisieren, ohne die ÖBB-Bahnhöfe zu überschreiben.
 - **Vollwertige Onscreen-Tastatur:** QWERTZ (`DE`) & QWERTY (`EN`) inkl. Umlauten (`ä ö ü ß`), Zahlen & allen ASCII-Sonderzeichen für bis zu 64-Zeichen-WLAN-Passwörter.
 - **Dual-Core-Performance:** Eigener E-Paper-Worker auf **Core 0** (~4 ms gepackter 1-Bit-Blit & Dirty-Rect-Coalescing) + direktes 250-Hz-GT911-Touch-Polling auf **Core 1** — flüssiges Tippen ohne verschluckte Buchstaben.
 - **Normal- & Low-Power-Modus:**
