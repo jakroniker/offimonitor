@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 
+#include "core/OebbParser.h"
 #include "core/StationCatalog.h"
 #include "core/Types.h"
 #include "core/WienerLinienParser.h"
@@ -20,8 +21,8 @@ static std::string readFile(const char* path) {
 
 int main() {
   core::StationCatalog catalog;
-  if (!catalog.loadFromFile("data/stations.tsv")) {
-    std::fprintf(stderr, "Failed to load data/stations.tsv\n");
+  if (!catalog.loadMergedFromFiles("data/stations.tsv", "data/oebb_stations.tsv")) {
+    std::fprintf(stderr, "Failed to load station catalogs\n");
     return 1;
   }
 
@@ -109,6 +110,56 @@ int main() {
   cfg.orientation = core::Orientation::Portrait;
   ui::Screens::renderDepartures(c, cfg, mAlert, tel, 0, taps);
   c.savePbm("/tmp/offi_shots/departures-portrait.pbm");
+
+  // 10. ÖBB S-Bahn Liesing (2 directions, Landscape Normal + Low-Power + Picker)
+  c.setOrientation(core::Orientation::Landscape);
+  cfg.orientation = core::Orientation::Landscape;
+  core::AppConfig oebbCfg = cfg;
+  oebbCfg.lineCount = 2;
+  oebbCfg.lines[0] = {1192301, "Liesing", "S", "Meidling / Wien Hbf", 'S', core::Provider::Oebb, 1191201, "0000110000000"};
+  oebbCfg.lines[1] = {1192301, "Liesing", "S", "Mödling / Wr. Neustadt", 'S', core::Provider::Oebb, 1231701, "0000110000000"};
+
+  int64_t refEp = 0;
+  char refHHMM[8] = {0};
+  core::WienerLinienParser::parseIsoTime("2026-12-08T15:24:00+0100", refEp, refHHMM);
+  std::string inBody = readFile("test/fixtures/sample-oebb-liesing-in.json");
+  std::string outBody = readFile("test/fixtures/sample-oebb-liesing-out.json");
+
+  core::DepartureRow rIn, rOut;
+  bool p1 = false, p2 = false;
+  core::OebbParser::parseBoard(inBody.data(), inBody.size(), oebbCfg.lines[0], oebbCfg, refEp, rIn, p1);
+  core::OebbParser::parseBoard(outBody.data(), outBody.size(), oebbCfg.lines[1], oebbCfg, refEp, rOut, p2);
+
+  core::DepartureModel oebbModel;
+  oebbModel.ok = true;
+  oebbModel.updatedStr = "15:24";
+  oebbModel.rows = {rIn, rOut};
+  ui::Screens::renderDepartures(c, oebbCfg, oebbModel, tel, 0, taps);
+  c.savePbm("/tmp/offi_shots/oebb-liesing-normal.pbm");
+
+  // 11. Mixed ÖBB + Wiener Linien (4 rows in Landscape)
+  core::DepartureModel mixedModel = oebbModel;
+  mixedModel.rows.push_back(mNormal.rows[0]);
+  mixedModel.rows.push_back(mNormal.rows[1]);
+  ui::Screens::renderDepartures(c, oebbCfg, mixedModel, tel, 0, taps);
+  c.savePbm("/tmp/offi_shots/oebb-mixed-4rows.pbm");
+
+  // 12. ÖBB Low-Power Mode
+  oebbCfg.lowPowerMode = true;
+  core::OebbParser::parseBoard(inBody.data(), inBody.size(), oebbCfg.lines[0], oebbCfg, refEp, rIn, p1);
+  core::OebbParser::parseBoard(outBody.data(), outBody.size(), oebbCfg.lines[1], oebbCfg, refEp, rOut, p2);
+  oebbModel.rows = {rIn, rOut};
+  ui::Screens::renderDepartures(c, oebbCfg, oebbModel, tel, 0, taps);
+  c.savePbm("/tmp/offi_shots/oebb-liesing-lowpower.pbm");
+  oebbCfg.lowPowerMode = false;
+
+  // 13. Liesing Unified Line & Direction Picker (ÖBB + WL buses)
+  auto liesingRes = catalog.searchStops("Liesing", 1);
+  if (!liesingRes.empty()) {
+    auto lPlats = catalog.platformsForStop(liesingRes[0].stopIdx);
+    ui::Screens::renderLinePicker(c, oebbCfg, "Liesing", lPlats, 0, taps);
+    c.savePbm("/tmp/offi_shots/oebb-liesing-picker.pbm");
+  }
 
   return 0;
 }

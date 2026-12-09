@@ -12,14 +12,17 @@ struct PlatformInfo {
   std::string stopName;
   std::string line;
   std::string terminus;
-  uint32_t rbl = 0;
-  char vtype = 'B';
+  uint32_t rbl = 0;  // WL RBL number OR ÖBB EVA station ID
+  char vtype = 'B';  // U, T, B, N, S, Z
+  Provider provider = Provider::WienerLinien;
+  uint32_t dirEva = 0;
+  std::string productsMask;
 };
 
 struct StopSearchResult {
   uint16_t stopIdx = 0;
   std::string stopName;
-  std::string linesSummary;  // e.g. "38, 10A, 35A"
+  std::string linesSummary;  // e.g. "S, 60A, 61A, 62A"
   uint32_t platformCount = 0;
 };
 
@@ -32,14 +35,25 @@ class StationCatalog {
   StationCatalog& operator=(const StationCatalog&) = delete;
   void swap(StationCatalog& other) noexcept;
 
-  // Load TSV buffer (takes ownership of copied buffer in PSRAM on ESP32)
+  // Load single Wiener Linien TSV buffer/file
   bool loadFromBuffer(const char* data, size_t len);
   bool loadFromFile(const char* path);
+
+  // Load & merge Wiener Linien TSV + ÖBB TSV into one unified PSRAM search index.
+  // Either source may be null/empty/missing as long as at least one source loads valid stops.
+  bool loadMergedFromBuffers(const char* wlData, size_t wlLen,
+                             const char* oebbData, size_t oebbLen);
+  bool loadMergedFromFiles(const char* wlPath, const char* oebbPath);
+
   void clear();
 
   bool isLoaded() const { return stopCount_ > 0; }
   uint16_t stopCount() const { return stopCount_; }
   uint32_t entryCount() const { return entryCount_; }
+  uint16_t wlStopCount() const { return wlStopCount_; }
+  uint32_t wlEntryCount() const { return wlEntryCount_; }
+  uint16_t oebbStopCount() const { return oebbStopCount_; }
+  uint32_t oebbEntryCount() const { return oebbEntryCount_; }
   const std::string& version() const { return version_; }
 
   // German-aware case-insensitive & umlaut/accent-folded search
@@ -65,11 +79,15 @@ class StationCatalog {
   };
   struct EntryRec {
     uint32_t lineOff;
-    uint8_t lineLen;
     uint32_t termOff;
-    uint8_t termLen;
+    uint32_t maskOff;
     uint32_t rbl;
+    uint32_t dirEva;
+    uint8_t lineLen;
+    uint8_t termLen;
+    uint8_t maskLen;
     char vtype;
+    Provider provider;
   };
 
   std::string buildLinesSummary(uint16_t stopIdx) const;
@@ -82,6 +100,10 @@ class StationCatalog {
   uint16_t stopCount_ = 0;
   EntryRec* entries_ = nullptr;
   uint32_t entryCount_ = 0;
+  uint16_t wlStopCount_ = 0;
+  uint32_t wlEntryCount_ = 0;
+  uint16_t oebbStopCount_ = 0;
+  uint32_t oebbEntryCount_ = 0;
   std::string version_;
 };
 

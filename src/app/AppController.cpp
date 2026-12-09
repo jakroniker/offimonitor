@@ -34,6 +34,7 @@ void AppController::refreshTelemetry(bool force) {
   tel_.dbVersion = catalog_.version();
   tel_.dbStops = catalog_.stopCount();
   tel_.dbEntries = catalog_.entryCount();
+  tel_.dbOebbEntries = catalog_.oebbEntryCount();
 }
 
 bool AppController::saveConfigOrWarn() {
@@ -88,9 +89,10 @@ void AppController::begin() {
   ConfigStore::load(cfg_);
   canvas_.setOrientation(cfg_.orientation);
 
-  if (hw_.littleFsOk() && catalog_.loadFromFile("/stations.tsv")) {
-    hw::Hardware::log("[APP] Station catalog loaded: %u stops, %u entries (v=%s)",
-                      catalog_.stopCount(), catalog_.entryCount(), catalog_.version().c_str());
+  if (hw_.littleFsOk() && catalog_.loadMergedFromFiles("/stations.tsv", "/oebb_stations.tsv")) {
+    hw::Hardware::log("[APP] Station catalog loaded: %u stops, %u entries (oebb=%u, v=%s)",
+                      catalog_.stopCount(), catalog_.entryCount(), catalog_.oebbEntryCount(),
+                      catalog_.version().c_str());
     // Reconcile selected lines on boot too (self-heals after power loss between OTA rename & NVS save)
     if (cfg_.lineCount > 0) {
       int migrated = 0, missing = 0;
@@ -374,7 +376,7 @@ void AppController::doUpdateStationDb(bool onboarding) {
 
 void AppController::addOrRemovePlatform(const core::PlatformInfo& p) {
   for (uint8_t i = 0; i < cfg_.lineCount; ++i) {
-    if (cfg_.lines[i].rbl == p.rbl && p.line == cfg_.lines[i].line) {
+    if (core::isSameSelectionKey(cfg_.lines[i], p.provider, p.rbl, p.line, p.dirEva, p.productsMask)) {
       for (uint8_t j = i; j + 1 < cfg_.lineCount; ++j) {
         cfg_.lines[j] = cfg_.lines[j + 1];
       }
@@ -391,6 +393,9 @@ void AppController::addOrRemovePlatform(const core::PlatformInfo& p) {
     std::strncpy(dst.line, p.line.c_str(), sizeof(dst.line) - 1);
     std::strncpy(dst.terminus, p.terminus.c_str(), sizeof(dst.terminus) - 1);
     dst.vtype = p.vtype;
+    dst.provider = p.provider;
+    dst.dirEva = p.dirEva;
+    std::strncpy(dst.productsMask, p.productsMask.c_str(), sizeof(dst.productsMask) - 1);
     ++cfg_.lineCount;
     saveConfigOrWarn();
   }

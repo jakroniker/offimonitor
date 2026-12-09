@@ -9,7 +9,12 @@
 namespace core {
 
 static constexpr uint8_t MAX_SELECTED_LINES = 6;
-static constexpr uint8_t CONFIG_SCHEMA_VERSION = 2;
+static constexpr uint8_t CONFIG_SCHEMA_VERSION = 3;
+
+enum class Provider : uint8_t {
+  WienerLinien = 0,
+  Oebb = 1,
+};
 
 enum class Language : uint8_t {
   DE = 0,
@@ -27,12 +32,25 @@ enum class FooterStatusMode : uint8_t {
 };
 
 struct SelectedLine {
-  uint32_t rbl = 0;
+  uint32_t rbl = 0;            // WL RBL number OR ÖBB EVA station ID
   char stopName[48] = {0};
-  char line[12] = {0};
-  char terminus[48] = {0};
-  char vtype = 'B';  // U, T, B, N, S
+  char line[12] = {0};         // WL line ("38", "U4") OR ÖBB badge ("S", "ÖBB")
+  char terminus[48] = {0};     // WL terminus OR ÖBB corridor destination ("Meidling / Wien Hbf")
+  char vtype = 'B';            // U, T, B, N, S (S-Bahn/REX), Z (ÖBB all trains)
+  Provider provider = Provider::WienerLinien;
+  uint32_t dirEva = 0;         // ÖBB optional dirInput EVA ID (0 = all directions)
+  char productsMask[16] = {0}; // ÖBB HAFAS productsFilter bitmask (e.g. "0000110000000")
 };
+
+inline bool isSameSelectionKey(const SelectedLine& a, Provider bProv, uint32_t bRbl,
+                               const std::string& bLine, uint32_t bDirEva,
+                               const std::string& bProductsMask) {
+  if (a.provider != bProv || a.rbl != bRbl) return false;
+  if (bProv == Provider::Oebb) {
+    return a.dirEva == bDirEva && bLine == a.line && bProductsMask == a.productsMask;
+  }
+  return bLine == a.line;
+}
 
 struct AppConfig {
   uint8_t version = CONFIG_SCHEMA_VERSION;
@@ -53,19 +71,28 @@ struct AppConfig {
 };
 
 struct DepartureItem {
-  int minutes = 0;
-  char timeStr[8] = {0};  // "HH:MM"
+  int minutes = 0;               // < 0 when device/server clock is unavailable
+  char timeStr[8] = {0};         // "HH:MM" (effective departure time incl. delay)
+  char plannedTimeStr[8] = {0};  // "HH:MM" (scheduled time, set for ÖBB departures)
   bool realtime = false;
   int64_t epochSec = 0;
-  std::string shortTowards;  // Non-empty only when vehicle terminates earlier / differs from row.towards
+  std::string shortTowards;      // WL short-turn OR ÖBB train destination ("Wien Hbf", "Flughafen Wien")
+  std::string trainLine;         // ÖBB per-departure train designation ("S1", "S2", "REX1", "RJX65")
+  std::string platform;          // ÖBB track/platform ("2", "3", "7A-B")
+  int delayMinutes = 0;          // ÖBB real-time delay in minutes (>0 = delayed)
+  bool platformChanged = false;
+  bool cancelled = false;
 };
 
 struct DepartureRow {
+  Provider provider = Provider::WienerLinien;
   uint32_t rbl = 0;
+  uint32_t dirEva = 0;
   std::string line;
   std::string stopName;
   std::string towards;
   bool disrupted = false;
+  bool fetchFailed = false;
   std::vector<DepartureItem> departures;
 };
 
@@ -101,6 +128,7 @@ struct DeviceTelemetry {
   std::string dbVersion;
   int dbStops = 0;
   int dbEntries = 0;
+  int dbOebbEntries = 0;
 };
 
 struct WifiNetwork {

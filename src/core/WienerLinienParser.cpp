@@ -74,14 +74,16 @@ std::string collapseSpaces(const std::string& s) {
 }  // namespace
 
 std::string WienerLinienParser::buildMonitorUrl(const AppConfig& cfg) {
-  std::string url = "https://www.wienerlinien.at/ogd_realtime/monitor?";
   std::vector<uint32_t> rbls;
   for (uint8_t i = 0; i < cfg.lineCount && i < MAX_SELECTED_LINES; ++i) {
+    if (cfg.lines[i].provider != Provider::WienerLinien) continue;
     uint32_t r = cfg.lines[i].rbl;
     if (r > 0 && std::find(rbls.begin(), rbls.end(), r) == rbls.end()) {
       rbls.push_back(r);
     }
   }
+  if (rbls.empty()) return "";
+  std::string url = "https://www.wienerlinien.at/ogd_realtime/monitor?";
   for (size_t i = 0; i < rbls.size(); ++i) {
     if (i > 0) url += "&";
     url += "rbl=" + std::to_string(rbls[i]);
@@ -244,7 +246,9 @@ DepartureModel WienerLinienParser::parseResponse(const char* json, size_t len, c
 
   for (uint8_t i = 0; i < cfg.lineCount && i < MAX_SELECTED_LINES; ++i) {
     const SelectedLine& sel = cfg.lines[i];
+    if (sel.provider != Provider::WienerLinien) continue;
     DepartureRow row;
+    row.provider = Provider::WienerLinien;
     row.rbl = sel.rbl;
     row.line = sel.line;
     row.stopName = sel.stopName;

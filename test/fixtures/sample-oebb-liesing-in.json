@@ -1,0 +1,17 @@
+journeysObj = {
+"headTexts":["Zeit","Fahrt","Nach","Steig","Abfahrten","Aktuell","Ankunft"],
+"stationName":"Liesing (Wien)",
+"stationEvaId":"1192301",
+"boardType":"dep",
+"imgPath":"/hafas-res/img/",
+"iconProductsSubPath":"vs_oebb/",
+"rtInfo":true,
+"journey":[
+{"id":"148840811","ti":"15:27","da":"08.12.2026","pr":"S 1","st":"Wien Hbf","lastStop":"Wien Hbf (Bahnsteige 1-2)","ati":"15:41","tr":"2","trChg":false,"rt":false,"rta":false}
+,{"id":"147334811","ti":"15:30","da":"08.12.2026","pr":"S 2","st":"Flughafen Wien","lastStop":"Flughafen Wien Bahnhof","ati":"16:15","tr":"3","trChg":true,"rt":{"status":null,"dlm":"4","dlt":"15:34","dld":"08.12.2026"},"rta":false}
+,{"id":"147984816","ti":"15:41","da":"08.12.2026","pr":"S 3","st":"Wien Aspern Nord","lastStop":"Wien Aspern Nord Bahnhst","ati":"16:19","tr":"3","trChg":false,"rt":false,"rta":false}
+,{"id":"163961813","ti":"15:46","da":"08.12.2026","pr":"REX 1","st":"B&#345;eclav","lastStop":"Breclav","ati":"17:29","tr":"3","trChg":false,"rt":false,"rta":false}
+,{"id":"148842811","ti":"15:57","da":"08.12.2026","pr":"S 1","st":"Wien Hbf","lastStop":"Wien Hbf (Bahnsteige 1-2)","ati":"16:11","tr":"2","trChg":false,"rt":false,"rta":false}
+],
+"maxJ":4
+}

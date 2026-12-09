@@ -5,7 +5,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "core/PsramAlloc.h"
 
@@ -16,42 +19,25 @@
 
 namespace core {
 
+namespace {
+
 static constexpr uint32_t MAX_CATALOG_STOPS = 32768;
 static constexpr uint32_t MAX_CATALOG_ENTRIES = 100000;
 static constexpr size_t MAX_CATALOG_BYTES = 2 * 1024 * 1024;
 
-StationCatalog::~StationCatalog() { clear(); }
+using PsString = std::basic_string<char, std::char_traits<char>, PsramAllocator<char>>;
+template <typename T>
+using PsVector = std::vector<T, PsramAllocator<T>>;
+template <typename K, typename V>
+using PsMap = std::unordered_map<K, V, std::hash<K>, std::equal_to<K>,
+                                 PsramAllocator<std::pair<const K, V>>>;
 
-void StationCatalog::swap(StationCatalog& other) noexcept {
-  std::swap(rawBuf_, other.rawBuf_);
-  std::swap(rawLen_, other.rawLen_);
-  std::swap(foldedBuf_, other.foldedBuf_);
-  std::swap(foldedLen_, other.foldedLen_);
-  std::swap(stops_, other.stops_);
-  std::swap(stopCount_, other.stopCount_);
-  std::swap(entries_, other.entries_);
-  std::swap(entryCount_, other.entryCount_);
-  std::swap(version_, other.version_);
-}
-
-void StationCatalog::clear() {
-  psramFree(rawBuf_);
-  psramFree(foldedBuf_);
-  psramFree(stops_);
-  psramFree(entries_);
-  rawBuf_ = nullptr;
-  rawLen_ = 0;
-  foldedBuf_ = nullptr;
-  foldedLen_ = 0;
-  stops_ = nullptr;
-  stopCount_ = 0;
-  entries_ = nullptr;
-  entryCount_ = 0;
-  version_.clear();
-}
-
-bool StationCatalog::loadFromFile(const char* path) {
+bool readFileToPsram(const char* path, char*& outBuf, size_t& outLen) {
+  outBuf = nullptr;
+  outLen = 0;
+  if (!path || !path[0]) return false;
 #if defined(ESP32) && !defined(OFFIMONITOR_NATIVE)
+  if (!LittleFS.exists(path)) return false;
   File f = LittleFS.open(path, "r");
   if (!f) return false;
   size_t sz = f.size();
@@ -71,9 +57,9 @@ bool StationCatalog::loadFromFile(const char* path) {
     return false;
   }
   tmp[rd] = '\0';
-  bool ok = loadFromBuffer(tmp, rd);
-  psramFree(tmp);
-  return ok;
+  outBuf = tmp;
+  outLen = rd;
+  return true;
 #else
   FILE* f = std::fopen(path, "rb");
   if (!f) return false;
@@ -96,223 +82,487 @@ bool StationCatalog::loadFromFile(const char* path) {
     return false;
   }
   tmp[rd] = '\0';
-  bool ok = loadFromBuffer(tmp, rd);
-  psramFree(tmp);
-  return ok;
+  outBuf = tmp;
+  outLen = rd;
+  return true;
 #endif
 }
 
-bool StationCatalog::loadFromBuffer(const char* data, size_t len) {
-  clear();
-  if (!data || len == 0 || len > MAX_CATALOG_BYTES) return false;
-  if (std::memchr(data, '\0', len) != nullptr) return false;  // Reject embedded NUL bytes
-
-  rawBuf_ = static_cast<char*>(psramAlloc(len + 1));
-  if (!rawBuf_) return false;
-  std::memcpy(rawBuf_, data, len);
-  rawBuf_[len] = '\0';
-  rawLen_ = len;
-
-  // Pass 1: count non-comment lines and unique stop groups using wide 32-bit counters
-  auto parseHeaderUint = [](const char* start, const char* end, const char* key,
-                            bool& alreadyFound, uint32_t& outVal) -> bool {
-    size_t keyLen = std::strlen(key);
-    const char* cur = start;
-    while (cur < end) {
-      const char* p = std::strstr(cur, key);
-      if (!p || p >= end) break;
-      // Ensure key starts at token boundary
-      if (p > start && *(p - 1) != ' ' && *(p - 1) != '\t' && *(p - 1) != '#') {
-        cur = p + keyLen;
-        continue;
-      }
-      p += keyLen;
-      if (p >= end || !std::isdigit(static_cast<unsigned char>(*p))) return false;
-      uint64_t val = 0;
-      while (p < end && std::isdigit(static_cast<unsigned char>(*p))) {
-        val = val * 10 + static_cast<uint64_t>(*p - '0');
-        if (val > MAX_CATALOG_ENTRIES) return false;
-        ++p;
-      }
-      if (p < end && *p != ' ' && *p != '\t') return false;
-      if (alreadyFound && outVal != static_cast<uint32_t>(val)) return false;
-      alreadyFound = true;
-      outVal = static_cast<uint32_t>(val);
-      cur = p;
+bool parseHeaderUint(const char* start, const char* end, const char* key,
+                     bool& alreadyFound, uint32_t& outVal) {
+  size_t keyLen = std::strlen(key);
+  const char* cur = start;
+  while (cur < end) {
+    const char* p = std::strstr(cur, key);
+    if (!p || p >= end) break;
+    if (p > start && *(p - 1) != ' ' && *(p - 1) != '\t' && *(p - 1) != '#') {
+      cur = p + keyLen;
+      continue;
     }
-    return true;
-  };
-
-  auto parseStrictRbl = [](const char* start, const char* end, uint32_t& outRbl) -> bool {
-    if (start >= end) return false;
+    p += keyLen;
+    if (p >= end || !std::isdigit(static_cast<unsigned char>(*p))) return false;
     uint64_t val = 0;
-    for (const char* p = start; p < end; ++p) {
-      if (!std::isdigit(static_cast<unsigned char>(*p))) return false;
+    while (p < end && std::isdigit(static_cast<unsigned char>(*p))) {
       val = val * 10 + static_cast<uint64_t>(*p - '0');
-      if (val > 0xFFFFFFFFULL) return false;
+      if (val > MAX_CATALOG_ENTRIES) return false;
+      ++p;
     }
-    if (val == 0) return false;
-    outRbl = static_cast<uint32_t>(val);
-    return true;
+    if (p < end && *p != ' ' && *p != '\t') return false;
+    if (alreadyFound && outVal != static_cast<uint32_t>(val)) return false;
+    alreadyFound = true;
+    outVal = static_cast<uint32_t>(val);
+    cur = p;
+  }
+  return true;
+}
+
+bool parseStrictUint32(const char* start, const char* end, uint32_t& outVal, bool allowZero) {
+  if (start >= end) return false;
+  uint64_t val = 0;
+  for (const char* p = start; p < end; ++p) {
+    if (!std::isdigit(static_cast<unsigned char>(*p))) return false;
+    val = val * 10 + static_cast<uint64_t>(*p - '0');
+    if (val > 0xFFFFFFFFULL) return false;
+  }
+  if (!allowZero && val == 0) return false;
+  outVal = static_cast<uint32_t>(val);
+  return true;
+}
+
+bool isValidProductsMask(const char* start, const char* end) {
+  size_t n = static_cast<size_t>(end - start);
+  if (n == 0 || n > 15) return false;
+  for (const char* p = start; p < end; ++p) {
+    if (*p != '0' && *p != '1') return false;
+  }
+  return true;
+}
+
+int entryPriority(Provider provider, char vtype) {
+  if (provider == Provider::WienerLinien) {
+    if (vtype == 'U') return 0;
+    if (vtype == 'S') return 1;
+    if (vtype == 'T') return 3;
+    if (vtype == 'B') return 4;
+    return 5;  // Night bus etc.
+  }
+  // ÖBB: S-Bahn/REX directly after U-Bahn, followed by ÖBB Alle Züge
+  return (vtype == 'Z') ? 2 : 1;
+}
+
+std::string foldAlsoDigraphs(const std::string& s) {
+  std::string f = StationCatalog::foldQuery(s);
+  std::string out;
+  out.reserve(f.size());
+  for (size_t i = 0; i < f.size(); ++i) {
+    if (i + 1 < f.size() && f[i + 1] == 'e' &&
+        (f[i] == 'a' || f[i] == 'o' || f[i] == 'u')) {
+      out.push_back(f[i]);
+      ++i;
+    } else {
+      out.push_back(f[i]);
+    }
+  }
+  return out;
+}
+
+}  // namespace
+
+StationCatalog::~StationCatalog() { clear(); }
+
+void StationCatalog::swap(StationCatalog& other) noexcept {
+  std::swap(rawBuf_, other.rawBuf_);
+  std::swap(rawLen_, other.rawLen_);
+  std::swap(foldedBuf_, other.foldedBuf_);
+  std::swap(foldedLen_, other.foldedLen_);
+  std::swap(stops_, other.stops_);
+  std::swap(stopCount_, other.stopCount_);
+  std::swap(entries_, other.entries_);
+  std::swap(entryCount_, other.entryCount_);
+  std::swap(wlStopCount_, other.wlStopCount_);
+  std::swap(wlEntryCount_, other.wlEntryCount_);
+  std::swap(oebbStopCount_, other.oebbStopCount_);
+  std::swap(oebbEntryCount_, other.oebbEntryCount_);
+  std::swap(version_, other.version_);
+}
+
+void StationCatalog::clear() {
+  psramFree(rawBuf_);
+  psramFree(foldedBuf_);
+  psramFree(stops_);
+  psramFree(entries_);
+  rawBuf_ = nullptr;
+  rawLen_ = 0;
+  foldedBuf_ = nullptr;
+  foldedLen_ = 0;
+  stops_ = nullptr;
+  stopCount_ = 0;
+  entries_ = nullptr;
+  entryCount_ = 0;
+  wlStopCount_ = 0;
+  wlEntryCount_ = 0;
+  oebbStopCount_ = 0;
+  oebbEntryCount_ = 0;
+  version_.clear();
+}
+
+bool StationCatalog::loadFromFile(const char* path) {
+  return loadMergedFromFiles(path, nullptr);
+}
+
+bool StationCatalog::loadFromBuffer(const char* data, size_t len) {
+  return loadMergedFromBuffers(data, len, nullptr, 0);
+}
+
+bool StationCatalog::loadMergedFromFiles(const char* wlPath, const char* oebbPath) {
+  char* wlBuf = nullptr;
+  size_t wlLen = 0;
+  char* oebbBuf = nullptr;
+  size_t oebbLen = 0;
+
+  if (wlPath && wlPath[0]) {
+    readFileToPsram(wlPath, wlBuf, wlLen);
+  }
+  if (oebbPath && oebbPath[0]) {
+    readFileToPsram(oebbPath, oebbBuf, oebbLen);
+  }
+
+  if (!wlBuf && !oebbBuf) {
+    clear();
+    return false;
+  }
+
+  bool ok = loadMergedFromBuffers(wlBuf, wlLen, oebbBuf, oebbLen);
+  if (!ok && wlBuf && oebbBuf) {
+    // Graceful degradation: one corrupt catalog file must not wipe out the other valid source at boot
+    ok = loadMergedFromBuffers(wlBuf, wlLen, nullptr, 0);
+    if (!ok) {
+      ok = loadMergedFromBuffers(nullptr, 0, oebbBuf, oebbLen);
+    }
+  }
+  psramFree(wlBuf);
+  psramFree(oebbBuf);
+  return ok;
+}
+
+bool StationCatalog::loadMergedFromBuffers(const char* wlData, size_t wlLen,
+                                           const char* oebbData, size_t oebbLen) {
+  clear();
+  const bool hasWl = (wlData != nullptr && wlLen > 0);
+  const bool hasOebb = (oebbData != nullptr && oebbLen > 0);
+  if (!hasWl && !hasOebb) return false;
+  if (wlLen + oebbLen + 2 > MAX_CATALOG_BYTES) return false;
+  if (hasWl && std::memchr(wlData, '\0', wlLen) != nullptr) return false;
+  if (hasOebb && std::memchr(oebbData, '\0', oebbLen) != nullptr) return false;
+
+  // Store both raw buffers contiguously inside rawBuf_ so all offsets stay simple 32-bit indices
+  size_t totalRaw = (hasWl ? wlLen : 0) + (hasWl && hasOebb ? 1 : 0) + (hasOebb ? oebbLen : 0);
+  rawBuf_ = static_cast<char*>(psramAlloc(totalRaw + 1));
+  if (!rawBuf_) return false;
+
+  size_t wlOffset = 0;
+  size_t oebbOffset = 0;
+  size_t curOff = 0;
+  if (hasWl) {
+    std::memcpy(rawBuf_ + curOff, wlData, wlLen);
+    wlOffset = curOff;
+    curOff += wlLen;
+    if (hasOebb) rawBuf_[curOff++] = '\n';
+  }
+  if (hasOebb) {
+    std::memcpy(rawBuf_ + curOff, oebbData, oebbLen);
+    oebbOffset = curOff;
+    curOff += oebbLen;
+  }
+  rawBuf_[curOff] = '\0';
+  rawLen_ = curOff;
+
+  struct ParsedEntry {
+    uint32_t stopOff;
+    uint16_t stopLen;
+    EntryRec rec;
   };
 
-  uint32_t lineCount = 0;
-  uint32_t stopGroupCount = 0;
-  bool hasExpectedStops = false;
-  bool hasExpectedEntries = false;
-  uint32_t expectedStops = 0;
-  uint32_t expectedEntries = 0;
-  const char* prevStopPtr = nullptr;
-  size_t prevStopLen = 0;
+  struct StopBucket {
+    uint32_t nameOff = 0;
+    uint16_t nameLen = 0;
+    PsString folded;
+    PsVector<EntryRec> entries;
+  };
 
-  size_t pos = 0;
-  while (pos < len) {
-    size_t nl = pos;
-    while (nl < len && rawBuf_[nl] != '\n') ++nl;
-    size_t lineLen = nl - pos;
-    if (lineLen > 0 && rawBuf_[pos + lineLen - 1] == '\r') --lineLen;
+  PsVector<StopBucket> buckets;
+  PsMap<PsString, size_t> foldedToBucket;
 
-    if (lineLen > 0 && rawBuf_[pos] == '#') {
-      const char* lineStart = rawBuf_ + pos;
-      const char* lineEnd = lineStart + lineLen;
-      const char* vpos = std::strstr(lineStart, "version=");
-      if (vpos && vpos < lineEnd) {
-        vpos += 8;
-        const char* vend = vpos;
-        while (vend < lineEnd && *vend != ' ' && *vend != '\t') ++vend;
-        version_.assign(vpos, vend - vpos);
-      }
-      if (!parseHeaderUint(lineStart, lineEnd, "stops=", hasExpectedStops, expectedStops) ||
-          !parseHeaderUint(lineStart, lineEnd, "entries=", hasExpectedEntries, expectedEntries)) {
-        clear();
-        return false;
-      }
-    } else if (lineLen > 0) {
-      const char* start = rawBuf_ + pos;
-      const char* end = start + lineLen;
-      const char* t1 = static_cast<const char*>(std::memchr(start, '\t', lineLen));
-      const char* t2 = t1 ? static_cast<const char*>(std::memchr(t1 + 1, '\t', end - (t1 + 1))) : nullptr;
-      const char* t3 = t2 ? static_cast<const char*>(std::memchr(t2 + 1, '\t', end - (t2 + 1))) : nullptr;
-      const char* t4 = t3 ? static_cast<const char*>(std::memchr(t3 + 1, '\t', end - (t3 + 1))) : nullptr;
-      if (!t1 || !t2 || !t3) {
-        clear();
-        return false;
-      }
-      size_t slen = static_cast<size_t>(t1 - start);
-      size_t llen = static_cast<size_t>(t2 - (t1 + 1));
-      uint32_t rblCheck = 0;
-      const char* rblEnd = t4 ? t4 : end;
-      if (slen == 0 || slen > 65535 || llen == 0 || !parseStrictRbl(t3 + 1, rblEnd, rblCheck)) {
-        clear();
-        return false;
-      }
-      if (!prevStopPtr || slen != prevStopLen || std::memcmp(start, prevStopPtr, slen) != 0) {
-        ++stopGroupCount;
-        prevStopPtr = start;
-        prevStopLen = slen;
-      }
-      ++lineCount;
+  auto addEntryToBucket = [&](uint32_t stopOff, uint16_t stopLen, const EntryRec& rec) {
+    std::string foldedStd = foldQuery(std::string(rawBuf_ + stopOff, stopLen));
+    PsString foldedKey(foldedStd.data(), foldedStd.size());
+    auto it = foldedToBucket.find(foldedKey);
+    if (it == foldedToBucket.end()) {
+      size_t idx = buckets.size();
+      StopBucket b;
+      b.nameOff = stopOff;
+      b.nameLen = stopLen;
+      b.folded = foldedKey;
+      b.entries.push_back(rec);
+      buckets.push_back(std::move(b));
+      foldedToBucket.emplace(std::move(foldedKey), idx);
+    } else {
+      buckets[it->second].entries.push_back(rec);
     }
-    pos = nl + 1;
-  }
+  };
 
-  if (lineCount == 0 || stopGroupCount == 0 ||
-      stopGroupCount > MAX_CATALOG_STOPS || lineCount > MAX_CATALOG_ENTRIES) {
-    clear();
-    return false;
-  }
-  if (hasExpectedStops && expectedStops != stopGroupCount) {
-    clear();
-    return false;
-  }
-  if (hasExpectedEntries && expectedEntries != lineCount) {
-    clear();
-    return false;
-  }
+  // Parse and validate Wiener Linien TSV section
+  std::string wlVersion;
+  std::string oebbVersion;
+  uint32_t parsedWlStops = 0;
+  uint32_t parsedWlEntries = 0;
+  uint32_t parsedOebbStops = 0;
+  uint32_t parsedOebbEntries = 0;
 
-  stops_ = static_cast<StopRec*>(psramAlloc(sizeof(StopRec) * stopGroupCount));
-  entries_ = static_cast<EntryRec*>(psramAlloc(sizeof(EntryRec) * lineCount));
-  if (!stops_ || !entries_) {
-    clear();
-    return false;
-  }
+  if (hasWl) {
+    bool hasExpStops = false, hasExpEntries = false;
+    uint32_t expStops = 0, expEntries = 0;
+    const char* prevStopPtr = nullptr;
+    size_t prevStopLen = 0;
 
-  // Pass 2: populate indices (strictly bounded by stopGroupCount / lineCount)
-  uint32_t sIdx = 0;
-  uint32_t eIdx = 0;
-  prevStopPtr = nullptr;
-  prevStopLen = 0;
+    size_t pos = wlOffset;
+    const size_t endLimit = wlOffset + wlLen;
+    while (pos < endLimit) {
+      size_t nl = pos;
+      while (nl < endLimit && rawBuf_[nl] != '\n') ++nl;
+      size_t lineLen = nl - pos;
+      if (lineLen > 0 && rawBuf_[pos + lineLen - 1] == '\r') --lineLen;
 
-  pos = 0;
-  while (pos < len) {
-    size_t nl = pos;
-    while (nl < len && rawBuf_[nl] != '\n') ++nl;
-    size_t lineLen = nl - pos;
-    if (lineLen > 0 && rawBuf_[pos + lineLen - 1] == '\r') --lineLen;
-
-    if (lineLen > 0 && rawBuf_[pos] != '#') {
-      const char* start = rawBuf_ + pos;
-      const char* end = start + lineLen;
-      const char* t1 = static_cast<const char*>(std::memchr(start, '\t', lineLen));
-      const char* t2 = t1 ? static_cast<const char*>(std::memchr(t1 + 1, '\t', end - (t1 + 1))) : nullptr;
-      const char* t3 = t2 ? static_cast<const char*>(std::memchr(t2 + 1, '\t', end - (t2 + 1))) : nullptr;
-      const char* t4 = t3 ? static_cast<const char*>(std::memchr(t3 + 1, '\t', end - (t3 + 1))) : nullptr;
-      if (t1 && t2 && t3 && eIdx < lineCount) {
+      if (lineLen > 0 && rawBuf_[pos] == '#') {
+        const char* lineStart = rawBuf_ + pos;
+        const char* lineEnd = lineStart + lineLen;
+        const char* vpos = std::strstr(lineStart, "version=");
+        if (vpos && vpos < lineEnd) {
+          vpos += 8;
+          const char* vend = vpos;
+          while (vend < lineEnd && *vend != ' ' && *vend != '\t') ++vend;
+          wlVersion.assign(vpos, vend - vpos);
+        }
+        if (!parseHeaderUint(lineStart, lineEnd, "stops=", hasExpStops, expStops) ||
+            !parseHeaderUint(lineStart, lineEnd, "entries=", hasExpEntries, expEntries)) {
+          clear();
+          return false;
+        }
+      } else if (lineLen > 0) {
+        const char* start = rawBuf_ + pos;
+        const char* end = start + lineLen;
+        const char* t1 = static_cast<const char*>(std::memchr(start, '\t', lineLen));
+        const char* t2 = t1 ? static_cast<const char*>(std::memchr(t1 + 1, '\t', end - (t1 + 1))) : nullptr;
+        const char* t3 = t2 ? static_cast<const char*>(std::memchr(t2 + 1, '\t', end - (t2 + 1))) : nullptr;
+        const char* t4 = t3 ? static_cast<const char*>(std::memchr(t3 + 1, '\t', end - (t3 + 1))) : nullptr;
+        if (!t1 || !t2 || !t3) {
+          clear();
+          return false;
+        }
         size_t slen = static_cast<size_t>(t1 - start);
+        size_t llen = static_cast<size_t>(t2 - (t1 + 1));
+        uint32_t rbl = 0;
+        const char* rblEnd = t4 ? t4 : end;
+        if (slen == 0 || slen > 65535 || llen == 0 || !parseStrictUint32(t3 + 1, rblEnd, rbl, false)) {
+          clear();
+          return false;
+        }
         if (!prevStopPtr || slen != prevStopLen || std::memcmp(start, prevStopPtr, slen) != 0) {
-          if (sIdx >= stopGroupCount) {
-            clear();
-            return false;
-          }
-          stops_[sIdx].nameOff = static_cast<uint32_t>(start - rawBuf_);
-          stops_[sIdx].nameLen = static_cast<uint16_t>(slen);
-          stops_[sIdx].firstEntry = eIdx;
-          stops_[sIdx].entryCount = 0;
+          ++parsedWlStops;
           prevStopPtr = start;
           prevStopLen = slen;
-          ++sIdx;
         }
-        EntryRec& rec = entries_[eIdx];
+        ++parsedWlEntries;
+
+        char vtype = (t4 && (t4 + 1) < end) ? *(t4 + 1) : 'B';
+        // When the real ÖBB catalog is also loaded, drop dead Wiener Linien ptTrainS entries
+        // (WL OGD returns empty monitors for S45/S50).
+        if (!(hasOebb && vtype == 'S')) {
+          EntryRec rec{};
+          rec.lineOff = static_cast<uint32_t>((t1 + 1) - rawBuf_);
+          rec.lineLen = static_cast<uint8_t>(std::min<size_t>(255, t2 - (t1 + 1)));
+          rec.termOff = static_cast<uint32_t>((t2 + 1) - rawBuf_);
+          rec.termLen = static_cast<uint8_t>(std::min<size_t>(255, t3 - (t2 + 1)));
+          rec.maskOff = 0;
+          rec.maskLen = 0;
+          rec.rbl = rbl;
+          rec.dirEva = 0;
+          rec.vtype = vtype;
+          rec.provider = Provider::WienerLinien;
+          addEntryToBucket(static_cast<uint32_t>(start - rawBuf_), static_cast<uint16_t>(slen), rec);
+        }
+      }
+      pos = nl + 1;
+    }
+
+    if (parsedWlEntries == 0 || parsedWlStops == 0 ||
+        parsedWlStops > MAX_CATALOG_STOPS || parsedWlEntries > MAX_CATALOG_ENTRIES) {
+      clear();
+      return false;
+    }
+    if ((hasExpStops && expStops != parsedWlStops) ||
+        (hasExpEntries && expEntries != parsedWlEntries)) {
+      clear();
+      return false;
+    }
+  }
+
+  // Parse and validate ÖBB TSV section (7 columns: stop\tline\tdirection\teva\tdirEva\tmask\tvtype)
+  if (hasOebb) {
+    bool hasExpStops = false, hasExpEntries = false;
+    uint32_t expStops = 0, expEntries = 0;
+    const char* prevStopPtr = nullptr;
+    size_t prevStopLen = 0;
+
+    size_t pos = oebbOffset;
+    const size_t endLimit = oebbOffset + oebbLen;
+    while (pos < endLimit) {
+      size_t nl = pos;
+      while (nl < endLimit && rawBuf_[nl] != '\n') ++nl;
+      size_t lineLen = nl - pos;
+      if (lineLen > 0 && rawBuf_[pos + lineLen - 1] == '\r') --lineLen;
+
+      if (lineLen > 0 && rawBuf_[pos] == '#') {
+        const char* lineStart = rawBuf_ + pos;
+        const char* lineEnd = lineStart + lineLen;
+        const char* vpos = std::strstr(lineStart, "version=");
+        if (vpos && vpos < lineEnd) {
+          vpos += 8;
+          const char* vend = vpos;
+          while (vend < lineEnd && *vend != ' ' && *vend != '\t') ++vend;
+          oebbVersion.assign(vpos, vend - vpos);
+        }
+        if (!parseHeaderUint(lineStart, lineEnd, "stops=", hasExpStops, expStops) ||
+            !parseHeaderUint(lineStart, lineEnd, "entries=", hasExpEntries, expEntries)) {
+          clear();
+          return false;
+        }
+      } else if (lineLen > 0) {
+        const char* start = rawBuf_ + pos;
+        const char* end = start + lineLen;
+        const char* t1 = static_cast<const char*>(std::memchr(start, '\t', lineLen));
+        const char* t2 = t1 ? static_cast<const char*>(std::memchr(t1 + 1, '\t', end - (t1 + 1))) : nullptr;
+        const char* t3 = t2 ? static_cast<const char*>(std::memchr(t2 + 1, '\t', end - (t2 + 1))) : nullptr;
+        const char* t4 = t3 ? static_cast<const char*>(std::memchr(t3 + 1, '\t', end - (t3 + 1))) : nullptr;
+        const char* t5 = t4 ? static_cast<const char*>(std::memchr(t4 + 1, '\t', end - (t4 + 1))) : nullptr;
+        const char* t6 = t5 ? static_cast<const char*>(std::memchr(t5 + 1, '\t', end - (t5 + 1))) : nullptr;
+        if (!t1 || !t2 || !t3 || !t4 || !t5 || !t6) {
+          clear();
+          return false;
+        }
+        size_t slen = static_cast<size_t>(t1 - start);
+        size_t llen = static_cast<size_t>(t2 - (t1 + 1));
+        uint32_t eva = 0;
+        uint32_t dirEva = 0;
+        if (slen == 0 || slen > 65535 || llen == 0 ||
+            !parseStrictUint32(t3 + 1, t4, eva, false) ||
+            !parseStrictUint32(t4 + 1, t5, dirEva, true) ||
+            !isValidProductsMask(t5 + 1, t6)) {
+          clear();
+          return false;
+        }
+        if (!prevStopPtr || slen != prevStopLen || std::memcmp(start, prevStopPtr, slen) != 0) {
+          ++parsedOebbStops;
+          prevStopPtr = start;
+          prevStopLen = slen;
+        }
+        ++parsedOebbEntries;
+
+        EntryRec rec{};
         rec.lineOff = static_cast<uint32_t>((t1 + 1) - rawBuf_);
         rec.lineLen = static_cast<uint8_t>(std::min<size_t>(255, t2 - (t1 + 1)));
         rec.termOff = static_cast<uint32_t>((t2 + 1) - rawBuf_);
         rec.termLen = static_cast<uint8_t>(std::min<size_t>(255, t3 - (t2 + 1)));
-        rec.rbl = static_cast<uint32_t>(std::strtoul(t3 + 1, nullptr, 10));
-        rec.vtype = (t4 && (t4 + 1) < end) ? *(t4 + 1) : 'B';
-        ++stops_[sIdx - 1].entryCount;
-        ++eIdx;
+        rec.maskOff = static_cast<uint32_t>((t5 + 1) - rawBuf_);
+        rec.maskLen = static_cast<uint8_t>(std::min<size_t>(15, t6 - (t5 + 1)));
+        rec.rbl = eva;
+        rec.dirEva = dirEva;
+        rec.vtype = ((t6 + 1) < end) ? *(t6 + 1) : 'S';
+        rec.provider = Provider::Oebb;
+        addEntryToBucket(static_cast<uint32_t>(start - rawBuf_), static_cast<uint16_t>(slen), rec);
       }
+      pos = nl + 1;
     }
-    pos = nl + 1;
+
+    if (parsedOebbEntries == 0 || parsedOebbStops == 0 ||
+        parsedOebbStops > MAX_CATALOG_STOPS || parsedOebbEntries > MAX_CATALOG_ENTRIES) {
+      clear();
+      return false;
+    }
+    if ((hasExpStops && expStops != parsedOebbStops) ||
+        (hasExpEntries && expEntries != parsedOebbEntries)) {
+      clear();
+      return false;
+    }
   }
 
-  stopCount_ = static_cast<uint16_t>(sIdx);
-  entryCount_ = eIdx;
-
-  // Precompute contiguous folded lowercase stop names in PSRAM for < 0.3ms zero-alloc search!
-  size_t totalFoldedBytes = 0;
-  for (uint16_t i = 0; i < stopCount_; ++i) {
-    // Folding can expand ß (2 bytes) -> "ss" (2 bytes), never larger than raw nameLen + 2
-    totalFoldedBytes += static_cast<size_t>(stops_[i].nameLen) + 2;
-  }
-  foldedBuf_ = static_cast<char*>(psramAlloc(std::max<size_t>(16, totalFoldedBytes)));
-  if (!foldedBuf_) {
+  if (buckets.empty() || buckets.size() > MAX_CATALOG_STOPS) {
     clear();
     return false;
   }
+
+  // Sort merged stops German-alphabetically
+  std::sort(buckets.begin(), buckets.end(), [this](const StopBucket& a, const StopBucket& b) {
+    if (a.folded != b.folded) return a.folded < b.folded;
+    size_t minL = std::min(a.nameLen, b.nameLen);
+    int cmp = std::memcmp(rawBuf_ + a.nameOff, rawBuf_ + b.nameOff, minL);
+    return cmp != 0 ? (cmp < 0) : (a.nameLen < b.nameLen);
+  });
+
+  // Sort entries within each stop: U-Bahn -> ÖBB S-Bahn/REX -> ÖBB Alle Züge -> Tram -> Bus -> Night
+  uint32_t totalEntries = 0;
+  size_t totalFoldedBytes = 0;
+  for (auto& b : buckets) {
+    std::stable_sort(b.entries.begin(), b.entries.end(), [](const EntryRec& a, const EntryRec& b) {
+      return entryPriority(a.provider, a.vtype) < entryPriority(b.provider, b.vtype);
+    });
+    totalEntries += static_cast<uint32_t>(b.entries.size());
+    totalFoldedBytes += b.folded.size() + 1;
+  }
+
+  if (totalEntries == 0 || totalEntries > MAX_CATALOG_ENTRIES) {
+    clear();
+    return false;
+  }
+
+  stops_ = static_cast<StopRec*>(psramAlloc(sizeof(StopRec) * buckets.size()));
+  entries_ = static_cast<EntryRec*>(psramAlloc(sizeof(EntryRec) * totalEntries));
+  foldedBuf_ = static_cast<char*>(psramAlloc(std::max<size_t>(16, totalFoldedBytes)));
+  if (!stops_ || !entries_ || !foldedBuf_) {
+    clear();
+    return false;
+  }
+
+  uint32_t eIdx = 0;
   size_t fOff = 0;
-  for (uint16_t i = 0; i < stopCount_; ++i) {
-    std::string f = foldQuery(std::string(rawBuf_ + stops_[i].nameOff, stops_[i].nameLen));
-    stops_[i].foldedOff = static_cast<uint32_t>(fOff);
-    stops_[i].foldedLen = static_cast<uint16_t>(f.size());
-    if (!f.empty()) {
-      std::memcpy(foldedBuf_ + fOff, f.data(), f.size());
-      fOff += f.size();
+  for (size_t s = 0; s < buckets.size(); ++s) {
+    const auto& b = buckets[s];
+    stops_[s].nameOff = b.nameOff;
+    stops_[s].nameLen = b.nameLen;
+    stops_[s].foldedOff = static_cast<uint32_t>(fOff);
+    stops_[s].foldedLen = static_cast<uint16_t>(b.folded.size());
+    stops_[s].firstEntry = eIdx;
+    stops_[s].entryCount = static_cast<uint32_t>(b.entries.size());
+
+    if (!b.folded.empty()) {
+      std::memcpy(foldedBuf_ + fOff, b.folded.data(), b.folded.size());
+      fOff += b.folded.size();
     }
     foldedBuf_[fOff++] = '\0';
-  }
-  foldedLen_ = fOff;
 
+    for (const auto& rec : b.entries) {
+      entries_[eIdx++] = rec;
+    }
+  }
+
+  stopCount_ = static_cast<uint16_t>(buckets.size());
+  entryCount_ = eIdx;
+  foldedLen_ = fOff;
+  wlStopCount_ = static_cast<uint16_t>(parsedWlStops);
+  wlEntryCount_ = parsedWlEntries;
+  oebbStopCount_ = static_cast<uint16_t>(parsedOebbStops);
+  oebbEntryCount_ = parsedOebbEntries;
+  version_ = !wlVersion.empty() ? wlVersion : oebbVersion;
   return stopCount_ > 0;
 }
 
@@ -353,22 +603,6 @@ std::string StationCatalog::foldQuery(const std::string& s) {
         default:
           break;
       }
-    }
-  }
-  return out;
-}
-
-static std::string foldAlsoDigraphs(const std::string& s) {
-  std::string f = StationCatalog::foldQuery(s);
-  std::string out;
-  out.reserve(f.size());
-  for (size_t i = 0; i < f.size(); ++i) {
-    if (i + 1 < f.size() && f[i + 1] == 'e' &&
-        (f[i] == 'a' || f[i] == 'o' || f[i] == 'u')) {
-      out.push_back(f[i]);
-      ++i;
-    } else {
-      out.push_back(f[i]);
     }
   }
   return out;
@@ -415,7 +649,7 @@ std::vector<StopSearchResult> StationCatalog::searchStops(const std::string& que
     static const char* const POPULAR[] = {
         "Stephansplatz", "Karlsplatz", "Westbahnhof",
         "Schottentor",   "Praterstern", "Hauptbahnhof",
-        "Schwedenplatz", "Gatterburggasse"};
+        "Meidling",      "Liesing"};
     for (const char* name : POPULAR) {
       if (results.size() >= maxResults) break;
       std::string target = foldQuery(name);
@@ -469,19 +703,10 @@ std::vector<StopSearchResult> StationCatalog::searchStops(const std::string& que
       const StopRec& s = stops_[i];
       for (uint32_t j = 0; j < s.entryCount; ++j) {
         const EntryRec& e = entries_[s.firstEntry + j];
-        if (e.lineLen == q.size()) {
-          bool eq = true;
-          const char* lp = rawBuf_ + e.lineOff;
-          for (size_t k = 0; k < q.size(); ++k) {
-            if (static_cast<char>(std::tolower(static_cast<unsigned char>(lp[k]))) != q[k]) {
-              eq = false;
-              break;
-            }
-          }
-          if (eq) {
-            score = 50;
-            break;
-          }
+        std::string lineFold = foldQuery(std::string(rawBuf_ + e.lineOff, e.lineLen));
+        if (lineFold == q || (qDig != q && foldAlsoDigraphs(lineFold) == qDig)) {
+          score = 50;
+          break;
         }
       }
     }
@@ -518,6 +743,11 @@ std::vector<PlatformInfo> StationCatalog::platformsForStop(uint16_t stopIdx) con
     p.terminus.assign(rawBuf_ + e.termOff, e.termLen);
     p.rbl = e.rbl;
     p.vtype = e.vtype;
+    p.provider = e.provider;
+    p.dirEva = e.dirEva;
+    if (e.maskLen > 0) {
+      p.productsMask.assign(rawBuf_ + e.maskOff, e.maskLen);
+    }
     out.push_back(std::move(p));
   }
   return out;
@@ -538,8 +768,9 @@ void StationCatalog::reconcileSelectedLines(AppConfig& cfg, int& outMigrated, in
       const StopRec& sr = stops_[s];
       for (uint32_t e = 0; e < sr.entryCount; ++e) {
         const EntryRec& er = entries_[sr.firstEntry + e];
-        if (er.rbl == sel.rbl &&
-            std::string(rawBuf_ + er.lineOff, er.lineLen) == sel.line) {
+        std::string erLine(rawBuf_ + er.lineOff, er.lineLen);
+        std::string erMask = (er.maskLen > 0) ? std::string(rawBuf_ + er.maskOff, er.maskLen) : "";
+        if (isSameSelectionKey(sel, er.provider, er.rbl, erLine, er.dirEva, erMask)) {
           std::string sn(rawBuf_ + sr.nameOff, sr.nameLen);
           std::string tm(rawBuf_ + er.termOff, er.termLen);
           if (sn != sel.stopName || tm != sel.terminus || er.vtype != sel.vtype) {
@@ -557,10 +788,12 @@ void StationCatalog::reconcileSelectedLines(AppConfig& cfg, int& outMigrated, in
     }
     if (exactFound) continue;
 
+    // Fallback reconciliation by (provider, stopName, line, terminus)
     std::string targetStop = foldQuery(sel.stopName);
     std::string targetTerm = foldQuery(sel.terminus);
     uint32_t candRbl = 0;
-    std::string candStop, candTerm;
+    uint32_t candDirEva = 0;
+    std::string candStop, candTerm, candMask;
     char candVtype = sel.vtype;
     int candCount = 0;
 
@@ -570,13 +803,16 @@ void StationCatalog::reconcileSelectedLines(AppConfig& cfg, int& outMigrated, in
       const StopRec& sr = stops_[s];
       for (uint32_t e = 0; e < sr.entryCount; ++e) {
         const EntryRec& er = entries_[sr.firstEntry + e];
+        if (er.provider != sel.provider) continue;
         if (std::string(rawBuf_ + er.lineOff, er.lineLen) != sel.line) continue;
         std::string tm(rawBuf_ + er.termOff, er.termLen);
         if (foldQuery(tm) == targetTerm) {
           candRbl = er.rbl;
+          candDirEva = er.dirEva;
           candStop = sn;
           candTerm = tm;
           candVtype = er.vtype;
+          candMask = (er.maskLen > 0) ? std::string(rawBuf_ + er.maskOff, er.maskLen) : "";
           ++candCount;
         }
       }
@@ -584,10 +820,13 @@ void StationCatalog::reconcileSelectedLines(AppConfig& cfg, int& outMigrated, in
 
     if (candCount == 1 && candRbl > 0) {
       sel.rbl = candRbl;
+      sel.dirEva = candDirEva;
       std::strncpy(sel.stopName, candStop.c_str(), sizeof(sel.stopName) - 1);
       sel.stopName[sizeof(sel.stopName) - 1] = '\0';
       std::strncpy(sel.terminus, candTerm.c_str(), sizeof(sel.terminus) - 1);
       sel.terminus[sizeof(sel.terminus) - 1] = '\0';
+      std::strncpy(sel.productsMask, candMask.c_str(), sizeof(sel.productsMask) - 1);
+      sel.productsMask[sizeof(sel.productsMask) - 1] = '\0';
       sel.vtype = candVtype;
       ++outMigrated;
     } else {

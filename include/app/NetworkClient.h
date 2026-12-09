@@ -44,7 +44,7 @@ class NetworkClient {
   static bool isAllowedHttpsUrl(const std::string& url);
   static std::string resolveRedirectUrl(const std::string& baseUrl, const std::string& location);
   bool downloadToPsram(const char* url, size_t maxBytes, char*& outBuf, size_t& outLen,
-                       uint32_t timeoutMs = 15000);
+                       uint32_t timeoutMs = 15000, int64_t* outServerEpoch = nullptr);
   bool timeSynced_ = false;
 };
 
